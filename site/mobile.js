@@ -145,7 +145,11 @@
           r = await gasAppel('ecrire', { texte: fus, attendu: j.stamp });
           if (r.conflit) return false;
           gasCacheEcrire(fus, r.stamp);
-        } else gasCacheEcrire(a.texte, r.stamp);
+        } else {
+          gasCacheEcrire(a.texte, r.stamp);
+          // L'appli affiche déjà exactement ce qui vient d'être envoyé : on lui donne le nouveau tampon (pas de fausse alerte « modifié ailleurs »)
+          try { if (typeof S !== 'undefined' && S.stamp === etat.stamp) S.stamp = r.stamp; } catch (e) {}
+        }
         etat.stamp = etat.etag = r.stamp; ecrire(CLE_ATTENTE, null); etat.attente = false; etat.horsLigne = false;
         return true;
       } catch (e) { return false; }
@@ -229,6 +233,16 @@
       }
     }
     if (cfg.mode === 'gas' && cfg.gasUrl) {
+      // Ouverture instantanée : on affiche la copie gardée sur le téléphone, puis on vérifie le Drive en arrière-plan
+      const c0 = lire(CLE_CACHE), a0 = lire(CLE_ATTENTE);
+      if (c0 || a0) {
+        etat.stamp = etat.etag = c0 ? c0.stamp : ''; etat.attente = !!a0;
+        setTimeout(async () => {
+          await envoyerAttente();
+          try { window.majEtat && window.majEtat(); window.synchroniser && window.synchroniser(); } catch (e) {}
+        }, 1200);
+        return a0 ? a0.texte : c0.texte;
+      }
       try { await envoyerAttente(); return await lireGas(); }
       catch (e) {
         const c = lire(CLE_CACHE), a = lire(CLE_ATTENTE);
@@ -316,7 +330,7 @@
   navigator.sendBeacon = (u, d) => /\/api\//.test(u) ? true : vraiBeacon(u, d);
 
   window.MC_MOBILE = {
-    cfg, etat, chargerFond,
+    cfg, etat, chargerFond, envoyerAttente,
     deconnecter() { ecrire(CLE_JETON, null); ecrire(CLE_CACHE, null); ecrire(CLE_ATTENTE, null); Object.assign(cfg, { mode: '' }); ecrire(CLE_CFG, cfg); location.replace(RETOUR); },
     reconfigurer() { Object.assign(cfg, { mode: '' }); ecrire(CLE_CFG, cfg); location.replace(RETOUR); },
   };

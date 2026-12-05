@@ -119,6 +119,78 @@
   document.addEventListener('pointerdown', e => { const i = e.target.closest && e.target.closest('.cd-autre input'); if (i && !i.dataset.vu) { i.dataset.vu = 1; i.value = ''; } }, true);
   document.addEventListener('change', e => { const i = e.target.closest && e.target.closest('.cd-autre input'); if (i && i.value) i.form.requestSubmit(); });
 
+  // ---------- État de l'enregistrement (version iPhone reliée au Drive par le script) ----------
+  const MM = window.MC_MOBILE;
+  if (MM && MM.cfg.mode === 'gas') {
+    const majEtat0 = window.majEtat;
+    window.majEtat = function () {
+      majEtat0();
+      const el = document.getElementById('etat'); if (!el || S.enregistre === 'cours') return;
+      const att = MM.etat.attente, err = S.enregistre === 'erreur';
+      el.textContent = att ? 'En attente' : err ? 'Échec, réessayer' : 'Sur le Drive';
+      el.title = att ? 'Pas de réseau : tes saisies sont gardées sur le téléphone et partiront toutes seules au retour du réseau. Toucher pour réessayer maintenant.'
+        : err ? 'L’enregistrement sur le Drive a échoué. Toucher pour réessayer.' : 'Tout est enregistré sur ton Google Drive.';
+      el.style.color = att ? 'var(--att,#E0A33A)' : err ? 'var(--rouge)' : '';
+      el.classList.toggle('mc-etat-action', att || err);
+    };
+    const reessayer = async () => {
+      if (MM.etat.attente) { const ok = await MM.envoyerAttente(); toast(ok ? 'Envoyé sur le Drive.' : 'Toujours pas de réseau. Nouvel essai automatique plus tard.'); }
+      else if (S.enregistre === 'erreur') enregistrer();
+      window.majEtat();
+    };
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#etat.mc-etat-action')) reessayer(); });
+    addEventListener('online', () => setTimeout(async () => { await MM.envoyerAttente(); window.majEtat(); }, 1500));
+    setInterval(() => { if (!document.hidden) window.majEtat(); }, 5000);
+  }
+
+  // ---------- Nouvelle version publiée : bandeau « Mettre à jour » ----------
+  const versionIci = (document.querySelector('meta[name=mc-version]') || {}).content;
+  if (versionIci) {
+    let bandeau = null;
+    const verifierVersion = async () => {
+      if (bandeau || !navigator.onLine) return;
+      try {
+        const v = (await (await fetch('version.txt?_=' + Date.now(), { cache: 'no-store' })).text()).trim();
+        if (!/^\d+$/.test(v) || v === versionIci) return;
+        bandeau = document.createElement('div'); bandeau.id = 'mc-maj'; bandeau.setAttribute('role', 'status');
+        bandeau.innerHTML = '<span>Nouvelle version disponible.</span><button type="button" class="btn petit fort">Mettre à jour</button>';
+        bandeau.querySelector('button').onclick = () => { bandeau.querySelector('button').disabled = true; location.reload(); };
+        document.body.appendChild(bandeau);
+      } catch (e) {}
+    };
+    setTimeout(verifierVersion, 3000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(verifierVersion, 800); });
+    setInterval(verifierVersion, 15 * 60000);
+  }
+
+  // ---------- Pastille sur l'icône de l'écran d'accueil : nombre d'opérations à pointer ----------
+  const CLE_PAST = 'mc-pastille-icone', pastillePossible = 'setAppBadge' in navigator && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
+  function majPastilleIcone() {
+    if (!pastillePossible) return;
+    try {
+      if (ls.get(CLE_PAST) !== '1' || (window.Notification && Notification.permission !== 'granted')) { navigator.clearAppBadge().catch(() => {}); return; }
+      const p = document.querySelector('#nav button[data-v=operations] .pastille'), n = p ? parseInt(p.textContent, 10) || 0 : 0;
+      (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+    } catch (e) {}
+  }
+  function blocPastille() {
+    if (!pastillePossible || document.getElementById('mc-past')) return;
+    const boite = document.querySelector('#vue .mc-appareil'); if (!boite) return;
+    const l = document.createElement('label'); l.className = 'mc-past-l'; l.id = 'mc-past';
+    l.innerHTML = '<input type="checkbox"> Afficher sur l’icône le nombre d’opérations à pointer';
+    const c = l.querySelector('input'); c.checked = ls.get(CLE_PAST) === '1' && (!window.Notification || Notification.permission === 'granted');
+    c.addEventListener('change', async () => {
+      if (c.checked && window.Notification && Notification.permission !== 'granted') {
+        let r = 'denied'; try { r = await Notification.requestPermission(); } catch (e) {}
+        if (r !== 'granted') { c.checked = false; toast('iOS n’a pas donné l’autorisation. Réglages › Notifications › MesComptes pour l’activer.'); return; }
+      }
+      ls.set(CLE_PAST, c.checked ? '1' : null); majPastilleIcone();
+      toast(c.checked ? 'Le nombre à pointer s’affichera sur l’icône.' : 'Pastille de l’icône retirée.');
+    });
+    boite.appendChild(l);
+  }
+  document.addEventListener('visibilitychange', majPastilleIcone);
+
   // ---------- 3. Bouton « + » et feuille de saisie rapide ----------
   const plus = document.createElement('button'); plus.id = 'mc-plus'; plus.type = 'button'; plus.setAttribute('aria-label', 'Ajouter une opération');
   plus.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
@@ -309,7 +381,7 @@
   let prevu = 0;
   replier();
   replier();
-  new MutationObserver(() => { cancelAnimationFrame(prevu); prevu = requestAnimationFrame(() => { replier(); if (S.vue === 'parametres') { blocThemeAppareil(); blocMargeHaut(); } defilerMois(); plus.hidden = !['synthese', 'operations'].includes(S.vue); }); }).observe(vue, { childList: true, subtree: true });
+  new MutationObserver(() => { cancelAnimationFrame(prevu); prevu = requestAnimationFrame(() => { replier(); if (S.vue === 'parametres') { blocThemeAppareil(); blocMargeHaut(); blocPastille(); } majPastilleIcone(); defilerMois(); plus.hidden = !['synthese', 'operations'].includes(S.vue); }); }).observe(vue, { childList: true, subtree: true });
 })();
 
 // ---------- Menu « ⋯ » d'une opération : modifier, dupliquer, supprimer (supprimer à l'écart, bien visible) ----------
