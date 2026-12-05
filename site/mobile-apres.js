@@ -75,17 +75,29 @@
     const oui = p === 'oui' || (p === 'auto' && auto);
     document.documentElement.classList.toggle('mc-haut', oui);
   }
-  // Appli installée (écran d'accueil) : hauteur réelle de l'écran, pour ne pas laisser de bande vide en bas (iOS 26)
-  function hauteurAppli() {
-    const appli = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, r = document.documentElement;
-    r.classList.toggle('mc-appli', appli);
-    let st = document.getElementById('mc-h-ecran'); // une feuille à part : le changement de thème efface les variables posées sur <html>
-    if (!st) { st = document.createElement('style'); st.id = 'mc-h-ecran'; document.head.appendChild(st); }
-    if (!appli) { st.textContent = ''; return; }
-    const portrait = innerHeight >= innerWidth, h = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
-    st.textContent = `:root{--h-ecran:${Math.max(h, innerHeight)}px}`;
+  // Appli installée (écran d'accueil) : bug d'iOS, après la fermeture du clavier la fenêtre reste plus courte
+  // et une bande noire apparaît en bas. On mémorise la plus grande hauteur vue ; si elle n'est pas revenue,
+  // on force iOS à remesurer en masquant puis réaffichant l'appli un instant.
+  const appliInstallee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  document.documentElement.classList.toggle('mc-appli', appliInstallee);
+  if (appliInstallee) {
+    const hEcran = () => innerHeight >= innerWidth ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+    let hMax = Math.max(innerHeight, hEcran()); // installée, l'appli doit couvrir tout l'écran
+    const reparerHauteur = () => {
+      if (innerHeight >= hMax - 4) { hMax = Math.max(hMax, innerHeight); return; }
+      const app = document.getElementById('app'), vue = document.getElementById('vue'); if (!app) return;
+      const y = vue ? vue.scrollTop : 0;
+      app.style.display = 'none'; void app.offsetHeight; app.style.display = '';
+      if (vue) vue.scrollTop = y;
+      setTimeout(() => { hMax = Math.max(hMax, innerHeight); }, 50);
+    };
+    addEventListener('resize', () => { if (!document.activeElement || !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) hMax = Math.max(hMax, innerHeight); });
+    document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { setTimeout(reparerHauteur, 140); setTimeout(reparerHauteur, 600); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(reparerHauteur, 300); });
+    addEventListener('pageshow', () => setTimeout(reparerHauteur, 300));
+    setTimeout(reparerHauteur, 500);
+    addEventListener('orientationchange', () => setTimeout(() => { hMax = Math.max(innerHeight, hEcran()); reparerHauteur(); }, 400));
   }
-  hauteurAppli(); addEventListener('resize', hauteurAppli); addEventListener('orientationchange', () => setTimeout(hauteurAppli, 300));
   margeHaut(); addEventListener('resize', margeHaut); addEventListener('orientationchange', () => setTimeout(margeHaut, 300));
   function blocMargeHaut() {
     const ap = document.getElementById('mc-th-app'); if (!ap || document.getElementById('mc-marge')) return;
