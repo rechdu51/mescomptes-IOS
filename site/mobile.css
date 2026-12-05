@@ -423,3 +423,14 @@ html #nav{left:0!important;right:0!important;bottom:0!important;border-radius:20
 html #vue{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
 #mc-plus{bottom:calc(84px + env(safe-area-inset-bottom))!important}
 html #toasts{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+
+/* iOS 26, appli installée sur l'écran d'accueil : la hauteur « dynamique » s'arrête avant le bas de l'écran (bug WebKit).
+   On prend la hauteur réelle de l'écran (vh, ou --h-ecran calculée en JS) et on accroche les onglets au bas de l'appli. */
+@media (display-mode: standalone){
+  html,body{height:var(--h-ecran,100vh)!important;min-height:var(--h-ecran,100vh);overflow:hidden}
+  html #app,html[data-nav] #app{position:absolute!important;top:0!important;left:0!important;right:0!important;bottom:auto!important;height:var(--h-ecran,100vh)!important}
+  html #nav{position:absolute!important}
+}
+html.mc-appli,html.mc-appli body{height:var(--h-ecran,100vh)!important;overflow:hidden}
+html.mc-appli #app{position:absolute!important;top:0!important;left:0!important;right:0!important;bottom:auto!important;height:var(--h-ecran,100vh)!important}
+html.mc-appli #nav{position:absolute!important}

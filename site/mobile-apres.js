@@ -75,6 +75,17 @@
     const oui = p === 'oui' || (p === 'auto' && auto);
     document.documentElement.classList.toggle('mc-haut', oui);
   }
+  // Appli installée (écran d'accueil) : hauteur réelle de l'écran, pour ne pas laisser de bande vide en bas (iOS 26)
+  function hauteurAppli() {
+    const appli = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, r = document.documentElement;
+    r.classList.toggle('mc-appli', appli);
+    let st = document.getElementById('mc-h-ecran'); // une feuille à part : le changement de thème efface les variables posées sur <html>
+    if (!st) { st = document.createElement('style'); st.id = 'mc-h-ecran'; document.head.appendChild(st); }
+    if (!appli) { st.textContent = ''; return; }
+    const portrait = innerHeight >= innerWidth, h = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+    st.textContent = `:root{--h-ecran:${Math.max(h, innerHeight)}px}`;
+  }
+  hauteurAppli(); addEventListener('resize', hauteurAppli); addEventListener('orientationchange', () => setTimeout(hauteurAppli, 300));
   margeHaut(); addEventListener('resize', margeHaut); addEventListener('orientationchange', () => setTimeout(margeHaut, 300));
   function blocMargeHaut() {
     const ap = document.getElementById('mc-th-app'); if (!ap || document.getElementById('mc-marge')) return;
