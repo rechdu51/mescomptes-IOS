@@ -154,7 +154,10 @@
         if (!/^\d+$/.test(v) || v === versionIci) return;
         bandeau = document.createElement('div'); bandeau.id = 'mc-maj'; bandeau.setAttribute('role', 'status');
         bandeau.innerHTML = '<span>Nouvelle version disponible.</span><button type="button" class="btn petit fort">Mettre à jour</button>';
-        bandeau.querySelector('button').onclick = () => { bandeau.querySelector('button').disabled = true; location.reload(); };
+        bandeau.querySelector('button').onclick = async () => { bandeau.querySelector('button').disabled = true;
+          try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('mc-appli')).map(k => caches.delete(k))); } catch (e) {}
+          try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) {}
+          location.reload(); };
         document.body.appendChild(bandeau);
       } catch (e) {}
     };
