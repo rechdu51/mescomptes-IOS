@@ -2065,3 +2065,16 @@ td.num.pos .etiq,.etiq.ok{white-space:nowrap}
 .col-donnees>.bloc{margin-bottom:0}
 
 .btn-lot-tel{display:none}
+/* Notes et étiquettes des opérations */
+.etiq.tag{background:color-mix(in srgb,var(--accent,#5CC8D7) 16%,transparent);color:var(--texte)}
+.etiq.tag:hover{background:color-mix(in srgb,var(--accent,#5CC8D7) 28%,transparent)}
+.op-note{display:block;margin-top:3px;font-size:12px;font-style:italic;color:var(--texte-2);white-space:normal;max-width:320px}
+.bandeau-tag{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;margin-bottom:14px;border-radius:var(--r-interieur,12px);background:color-mix(in srgb,var(--accent,#5CC8D7) 12%,transparent);box-shadow:inset 3px 0 0 var(--accent,#5CC8D7)}
+.bandeau-tag b{font-size:15px}.bandeau-tag>div>b{display:block}
+.bandeau-tag span{display:block;font-size:13px;color:var(--texte-2);margin-top:2px}.bandeau-tag span b{font-size:13px;color:var(--texte)}
+.pli-tags>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:10px}.pli-tags>summary::-webkit-details-marker{display:none}
+.pli-tags[open]>summary{margin-bottom:8px}
+.liste-tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.ligne-tag{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:var(--r-interieur,12px);border:1px solid var(--ligne);background:transparent;color:var(--texte);font:inherit;text-align:left;cursor:pointer}
+.ligne-tag:hover{background:var(--ligne-2)}
+.ligne-tag span{display:flex;flex-direction:column;gap:2px;min-width:0}.ligne-tag small{font-size:12px}

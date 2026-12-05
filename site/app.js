@@ -28,6 +28,14 @@ const COURTS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Aoû
 const court = m => COURTS[m - 1];
 const lireNombre = s => { s = String(s == null ? '' : s).replace(/\s| |€/g, '').replace(',', '.'); if (s === '') return null; const v = Number(s); return isFinite(v) ? v : NaN; };
 const nid = p => p + (S.data.seq = (S.data.seq || 0) + 1);
+// Étiquettes libres d'une opération (tableau de textes) : lecture d'une saisie « a, b, c » et liste de toutes les étiquettes avec leur total
+const lireTags = t => { const vus = new Set(), r = String(t || '').split(/[,;]/).map(x => x.trim().replace(/^#/, '').slice(0, 40)).filter(x => x && !vus.has(Calc.cle(x)) && vus.add(Calc.cle(x))); return r.length ? r : undefined; };
+function tousTags() {
+  const m = new Map();
+  (S.data.ops || []).forEach(o => (o.tags || []).forEach(t => { const k = Calc.cle(t); if (!k) return; const x = m.get(k) || { nom: t, n: 0, total: 0, de: null, a: null }; x.n++; x.total += signe(o) * num(o.montant);
+    const q = (o.annee || 0) * 12 + (o.mois || 0); if (q) { x.de = x.de == null ? q : Math.min(x.de, q); x.a = x.a == null ? q : Math.max(x.a, q); } m.set(k, x); }));
+  return [...m.values()].sort((a, b) => b.a - a.a || a.nom.localeCompare(b.nom));
+}
 const neuve = o => { const a = o.lib && S.data && S.data.alias && S.data.alias[Calc.cle(o.lib)]; if (a) o.lib = a; return Object.assign(o, { cree: Date.now() }); }; // cree : suivi du solde ; alias : libellés regroupés
 const ICO = {
   modifier: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5z"/></svg>',
@@ -1247,6 +1255,7 @@ RENDUS.operations = () => {
     <div class="indice" id="s_indice"></div>
     ${jaugeHTML('s_budget')}
   </section>
+  ${blocTags()}
   <section class="bloc">
     <div class="titre"><h2>Opérations saisies</h2><div class="outils">
       <div class="filtres">${sel('f_mois', [['0', 'Tous les mois']].concat(MOIS.map((m, i) => [String(i + 1), m])), String(S.filtre.mois == null ? S.mois : S.filtre.mois))}
@@ -1261,6 +1270,14 @@ RENDUS.operations = () => {
     <div id="ops"></div>
   </section>`;
 };
+// Étiquettes : combien chaque projet a coûté au total (tous mois confondus)
+function blocTags() {
+  const T = tousTags(); if (!T.length) return '';
+  const an = q => Math.floor((q - 1) / 12), mo = q => ((q - 1) % 12) + 1;
+  const per = x => x.de == null ? '' : x.de === x.a ? MOIS[mo(x.de) - 1].toLowerCase() + ' ' + an(x.de) : `${court(mo(x.de)).toLowerCase()} ${an(x.de)} à ${court(mo(x.a)).toLowerCase()} ${an(x.a)}`;
+  return `<details class="bloc pli-tags"${C.tagsOuv === false ? '' : ' open'}><summary class="titre"><h2>Mes étiquettes</h2><span class="faible">${pl(T.length, 'étiquette')}</span></summary>
+    <div class="liste-tags">${T.map(t => `<button type="button" class="ligne-tag" data-act="voirTag" data-t="${esc(t.nom)}"><span><b>#${esc(t.nom)}</b><small class="faible">${pl(t.n, 'opération')}${per(t) ? ', ' + per(t) : ''}</small></span><b class="num">${t.total < 0 ? '−' : t.total > 0 ? '+' : ''}${eur(Math.abs(t.total))}</b></button>`).join('')}</div></details>`;
+}
 function annees() { const a = new Set([S.an, Calc.pd(AUJ).y]); C.ctx.ops.forEach(x => { if (x.an) a.add(x.an); }); return [...a].sort(); }
 // ---------- Mode « doublons » : seules les lignes suspectes, regroupées par paire, tous mois confondus ----------
 function rendreDoublons() {
@@ -1284,10 +1301,11 @@ function rendreOps() {
   if (S.filtre.doublons) return rendreDoublons();
   const f = S.filtre, q = Calc.cle(f.q), fm = f.mois == null ? S.mois : f.mois, fa = f.an == null ? S.an : f.an;
   const perdue = x => x.an == null || !(x.o.mois >= 1);
-  let L = C.ctx.ops.filter(x => (perdue(x) || ((!fm || x.o.mois === fm) && (!fa || x.an === fa)))
-    && (!f.type || x.o.type === f.type) && (!f.cat || (f.cat === '(sans)' ? !x.o.cat : x.o.cat === f.cat)) && (!q || Calc.cle(x.o.lib).includes(q) || Calc.cle(x.o.cat).includes(q) || String(x.o.montant).replace('.', ',').includes(f.q.trim())));
+  const tg = f.tag ? Calc.cle(f.tag) : '';
+  let L = C.ctx.ops.filter(x => (tg ? (x.o.tags || []).some(t => Calc.cle(t) === tg) : (perdue(x) || ((!fm || x.o.mois === fm) && (!fa || x.an === fa))))
+    && (!f.type || x.o.type === f.type) && (!f.cat || (f.cat === '(sans)' ? !x.o.cat : x.o.cat === f.cat)) && (!q || Calc.cle(x.o.lib).includes(q) || Calc.cle(x.o.cat).includes(q) || Calc.cle(x.o.note).includes(q) || (x.o.tags || []).some(t => Calc.cle(t).includes(q)) || String(x.o.montant).replace('.', ',').includes(f.q.trim())));
   L = L.slice().reverse();
-  const plusieurs = !fm || !fa; // plusieurs mois affichés : on les sépare
+  const plusieurs = !fm || !fa || !!tg; // plusieurs mois affichés : on les sépare
   if (plusieurs) L.sort((a, b) => ((b.an || 0) * 12 + (b.o.mois || 0)) - ((a.an || 0) * 12 + (a.o.mois || 0)));
   const total = L.reduce((s, x) => s + signe(x.o) * num(x.o.montant), 0);
   // Achats répétés : même mois, même type, même libellé, au moins 3 fois
@@ -1317,6 +1335,8 @@ function rendreOps() {
       if (x.rec >= 0) notes.push(`<span class="etiq ok" data-tip="Remplace le montant prévu de la dépense récurrente « ${esc(S.data.recs[x.rec].lib)} » pour ce mois.">récurrente</span>`);
       if (x.rev >= 0) notes.push(`<span class="etiq ok" data-tip="Remplace le montant prévu du revenu récurrent « ${esc(S.data.revs[x.rev].lib)} » pour ce mois.">récurrent</span>`);
       if (o.compte) notes.push(`<span class="etiq">${esc(o.compte)}</span>`);
+      (o.tags || []).forEach(t => notes.push(`<button type="button" class="etiq tag bouton" data-act="voirTag" data-t="${esc(t)}" data-tip="Voir toutes les opérations « ${esc(t)} » et leur total">#${esc(t)}</button>`));
+      if (o.note) notes.push(`<span class="op-note" title="Note">${esc(o.note)}</span>`);
       if (C.doublons.has(o.id)) notes.push(`<button class="etiq att bouton" data-act="pasDoublon" data-id="${o.id}" data-tip="Même mois, même libellé et même montant qu’une autre ligne.\nCliquez si ce n’est pas un doublon : l’alerte disparaît pour ces lignes.">doublon possible ✕</button>`);
       return groupe + `<tr data-oid="${o.id}" class="${o.type === 'À venir' ? 'avenir' + ((x.an || 0) * 12 + o.mois < Calc.pd(AUJ).y * 12 + Calc.pd(AUJ).m ? ' retard' : '') : ''}${G2 && G2.length >= 3 ? ' membre' : ''}"><td class="doux">${o.date ? dfr(o.date) : (o.mois >= 1 ? MOIS[o.mois - 1] + ' ' + (x.an || '') : '—')}</td><td>${typeOp(o.type)}</td><td>${Deco.cat(o.cat)}</td><td class="nom">${(catM => o.lib ? `<button type="button" class="lien-lib" data-act="historique" data-l="${esc(o.lib)}" title="Voir l’historique de « ${esc(o.lib)} »">${esc(o.lib)}${catM}</button>` : catM)(MOB() && o.cat ? `<small class="op-cat">${esc(o.cat)}</small>` : '')}</td><td>${notes.join(' ')}</td>
       <td class="num ${sg > 0 ? 'pos' : ''}">${sg > 0 ? '+' : sg < 0 ? '−' : ''}${fNb.format(num(o.montant))} €</td>
@@ -1327,6 +1347,8 @@ function rendreOps() {
       <button class="btn fort" data-act="premiereOp">Saisir la première opération</button></div>`
     : (f.q || f.type || f.cat) ? `<div class="vide vide-illu-bloc">${Deco.illu('recherche')}<b>Aucune opération ne correspond à cette recherche</b><span>${f.cat ? 'Catégorie « ' + esc(f.cat) + ' »' : ''}${fm ? (f.cat ? ', ' : '') + 'en ' + MOIS[fm - 1].toLowerCase() + ' ' + (fa || '') : ''}${f.q ? (f.cat || fm ? ', ' : '') + 'texte « ' + esc(f.q) + ' »' : ''}.</span>${fm ? '<button class="btn petit" data-act="filtreMois" data-m="0" data-a="' + fa + '">Chercher dans tous les mois</button>' : ''}</div>`
     : `<div class="vide">Aucune opération ${f.q || f.type || f.cat ? 'ne correspond à cette recherche' : 'saisie'}${f.cat ? ' dans « ' + esc(f.cat) + ' »' : ''} ${fm ? 'en ' + MOIS[fm - 1] : ''} ${fa || ''}.${fm && (f.q || f.type || f.cat) ? ' <button class="btn petit" data-act="filtreMois" data-m="0" data-a="' + fa + '">Chercher dans tous les mois</button>' : ''}</div>`;
+  if (tg) { const T = tousTags().find(t => Calc.cle(t.nom) === tg), tot = L.reduce((t, x) => t + signe(x.o) * num(x.o.montant), 0);
+    $('#ops').insertAdjacentHTML('afterbegin', `<div class="bandeau-tag"><div><b>#${esc(T ? T.nom : f.tag)}</b><span>${pl(L.length, 'opération')}, tous mois confondus : <b class="num">${tot < 0 ? '−' : tot > 0 ? '+' : ''}${eur(Math.abs(tot))}</b></span></div><button class="btn petit" data-act="voirTag" data-t="">Retirer le filtre</button></div>`); }
   if (C.cascade) { C.cascade = false; if (!calme()) [...document.querySelectorAll('#ops tbody tr')].slice(0, 14).forEach((tr, k) => { tr.style.setProperty('--k', k); tr.classList.add('cascade'); }); }
   if (C.deplie) { const p = [...document.querySelectorAll('#ops tr.paquet')].find(t => t.dataset.kg === C.deplie); C.deplie = null; let tr = p && p.nextElementSibling, k = 0;
     if (!calme()) while (tr && tr.classList.contains('membre')) { tr.style.setProperty('--k', k++); tr.classList.add('deplie'); tr = tr.nextElementSibling; } }
@@ -1433,8 +1455,11 @@ function dialogueOp(o, titre, nouveau) {
     { k: 'mois', label: 'Mois', type: 'select', options: MOIS.map((m, i) => [i + 1, m]) },
     { k: 'annee', label: 'Année', type: 'nombre', requis: true },
     { k: 'remplace', label: 'Remplace la dépense récurrente (facultatif)', type: 'select', large: true, options: [['', 'Automatique, d’après le libellé']].concat(S.data.recs.map(r => [r.lib, r.lib])) },
-  ], Object.assign({}, o, { cc: o.cc || 'principal', vers: o.vers || '' }), v => {
+    { k: 'note', label: 'Note (facultatif)', large: true, aide: 'Ex. cadeau anniversaire de Léa. Retrouvée par la recherche.' },
+    { k: 'tags', label: 'Étiquettes (facultatif)', large: true, liste: tousTags().map(t => t.nom), aide: 'Séparées par des virgules, ex. vacances 2027, Noël. Le total de chaque étiquette est dans Opérations.' },
+  ], Object.assign({}, o, { cc: o.cc || 'principal', vers: o.vers || '', note: o.note || '', tags: (o.tags || []).join(', ') }), v => {
     v.mois = Number(v.mois); v.annee = Math.round(v.annee);
+    v.note = String(v.note || '').trim() || undefined; v.tags = lireTags(v.tags);
     if ('cc' in v) { if (v.cc === 'principal') v.cc = ''; if (v.type !== 'Virement interne' || v.vers === (v.cc || 'principal')) v.vers = ''; }
     if (v.annee < 2000 || v.annee > 2100) return 'Année : indiquez une année valide.';
     if (nouveau) { C.nouvelle = 'derniere'; jouer('piece'); }
@@ -2032,6 +2057,7 @@ document.addEventListener('toggle', e => { const d = e.target;
   if (d.classList && d.classList.contains('rec-inactives')) { (C.inactOuv = C.inactOuv || {})[d.dataset.g] = d.open; return; }
   if (d.classList && d.classList.contains('cr-detail')) { (C.crOuv = C.crOuv || {})[d.dataset.cid] = d.open; return; }
   if (d.classList && d.classList.contains('cats-det')) { C.catsOuv = d.open; return; }
+  if (d.classList && d.classList.contains('pli-tags')) { C.tagsOuv = d.open; return; }
   if (d.classList && d.classList.contains('pt-pli')) { if (!!S.data.ptOuvert !== d.open) { S.data.ptOuvert = d.open; enregistrer(); } return; }
   if (!d.classList || !d.classList.contains('reg-sec')) return; const k = d.dataset.sec, o = new Set(S.data.regOuvertes || ['donnees']);
   if (d.open === o.has(k)) return; d.open ? o.add(k) : o.delete(k); S.data.regOuvertes = [...o]; enregistrer(); }, true);
@@ -2326,8 +2352,9 @@ const ACT = {
       { ok: 'Déplacer ici', texte: `Vos comptes seront copiés dans :\n${r.chemin}\n\nMesComptes les utilisera ensuite à cet endroit. L’ancien fichier reste en place, comme copie de secours.` });
   },
   exportJSON: () => telecharger(`MesComptes-sauvegarde-${AUJ}.json`, JSON.stringify(S.data, null, 1), 'application/json'),
+  voirTag: e => { const t = e.t || ''; S.vue = 'operations'; S.filtre = Object.assign(S.filtre, { tag: t, q: '', type: '', cat: '', doublons: false }); rendre(); if (t) { const o = $('#ops'); if (o) o.scrollIntoView({ block: 'start', behavior: calme() ? 'auto' : 'smooth' }); } },
   exportCSV: () => { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const l = [['Mois', 'Année', 'Date', 'Type', 'Catégorie', 'Libellé', 'Montant', 'Compte d’épargne'].map(q).join(';')].concat(S.data.ops.map(o => [o.mois >= 1 ? MOIS[o.mois - 1] : '', o.annee || '', dfr(o.date), o.type, o.cat, o.lib, String(num(o.montant)).replace('.', ','), o.compte].map(q).join(';')));
+    const l = [['Mois', 'Année', 'Date', 'Type', 'Catégorie', 'Libellé', 'Montant', 'Compte d’épargne', 'Note', 'Étiquettes'].map(q).join(';')].concat(S.data.ops.map(o => [o.mois >= 1 ? MOIS[o.mois - 1] : '', o.annee || '', dfr(o.date), o.type, o.cat, o.lib, String(num(o.montant)).replace('.', ','), o.compte, o.note || '', (o.tags || []).join(', ')].map(q).join(';')));
     telecharger(`MesComptes-operations-${AUJ}.csv`, '﻿' + l.join('\r\n'), 'text/csv'); },
   importJSON: () => choisirFichier('.json,application/json', async f => { try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.ops) || !Array.isArray(d.categories)) throw 0; remplacerDonnees(normaliser(d), 'Cette sauvegarde'); } catch (e) { toast('Fichier non reconnu. Choisissez MesComptes-donnees.json.'); } }),
   importXLSX: () => choisirFichier('.xlsx', async f => { try { const r = await fetch('/api/import', { method: 'POST', body: f }); if (!r.ok) throw new Error(await r.text()); remplacerDonnees(await r.json(), 'Ce classeur'); } catch (e) { toast('Import impossible : ' + e.message); } }),

@@ -445,3 +445,9 @@ html:has(#mc-maj) #mc-plus{bottom:calc(var(--au-dessus-nav,80px) + 76px)!importa
 /* Bandeau « modifié sur un autre appareil » : texte puis boutons, sur toute la largeur, au-dessus de la barre */
 html #synchro-alerte{position:absolute!important;left:12px!important;right:12px!important;transform:none!important;bottom:calc(var(--au-dessus-nav,80px) + 10px)!important;max-width:none!important;flex-wrap:wrap!important;z-index:66}
 html #synchro-alerte>*:first-child{flex:1 1 100%!important}
+/* Saisie rapide : note et étiquettes repliées */
+.fe-plus>summary{cursor:pointer;font-size:14px;color:var(--texte-2);padding:6px 0;list-style:none}.fe-plus>summary::-webkit-details-marker{display:none}
+.fe-plus>summary::before{content:"+ "}.fe-plus[open]>summary::before{content:"− "}
+.fe-plus[open]{display:flex;flex-direction:column;gap:10px}
+html .liste-tags{grid-template-columns:1fr}
+html .bandeau-tag{flex-wrap:wrap}

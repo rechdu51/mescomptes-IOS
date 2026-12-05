@@ -223,6 +223,10 @@
       <datalist id="fe-libs">${libs.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
       <div class="fe-ligne"><label>Catégorie<select id="fe-c"><option value="">Aucune</option>${S.data.categories.map(c => `<option>${esc(c.nom)}</option>`).join('')}</select></label></div>
       <div class="fe-dates"><span class="faible">Date :</span><button type="button" class="fe-j" data-j="">inconnue</button><button type="button" class="fe-j" data-j="0">aujourd’hui</button><button type="button" class="fe-j" data-j="1">hier</button><label class="fe-j fe-j-autre" data-j="autre"><span>autre date</span><input type="date" id="fe-d" value="" aria-label="Autre date"></label></div>
+      <details class="fe-plus"><summary>Note ou étiquette</summary>
+        <label>Note<input id="fe-n" autocomplete="off" autocapitalize="sentences" placeholder="ex. cadeau anniversaire de Léa"></label>
+        <label>Étiquettes<input id="fe-t" list="fe-tags" autocomplete="off" autocapitalize="none" placeholder="ex. vacances 2027, Noël"></label>
+        <datalist id="fe-tags">${tousTags().map(t => `<option value="${esc(t.nom)}">`).join('')}</datalist></details>
       <p class="fe-err" role="alert"></p>
       <div class="fe-act"><button type="button" class="btn" data-fe="annuler">Annuler</button><button type="submit" class="btn fort">Ajouter</button></div>
     </form>`;
@@ -251,6 +255,7 @@
       const v = lireNombre(m.value);
       if (v == null || isNaN(v) || v <= 0) { err.textContent = 'Indiquez un montant.'; m.focus(); return; }
       const date = f.querySelector('#fe-d').value, o = { id: nid('o'), mois: S.mois, annee: S.an, date, type: feType, cat: c.value, lib: l.value.trim(), montant: v, compte: '' };
+      const note = f.querySelector('#fe-n').value.trim(), tags = lireTags(f.querySelector('#fe-t').value); if (note) o.note = note; if (tags) o.tags = tags;
       if (date) { const p = Calc.pd(date); o.mois = p.m; o.annee = p.y; }
       const cl = Calc.cle(o.lib), ir = o.type === 'Dépense' ? C.ctx.recIdx.get(cl) : null, iv = o.type === 'Revenu' ? C.ctx.revIdx.get(cl) : null;
       const msg = ir != null ? `« ${S.data.recs[ir].lib} » marqué payé pour ${MOIS[o.mois - 1].toLowerCase()}` : iv != null ? `« ${S.data.revs[iv].lib} » reçu pour ${MOIS[o.mois - 1].toLowerCase()}` : `${o.lib || o.type} ajouté : ${eur(v)}`;
