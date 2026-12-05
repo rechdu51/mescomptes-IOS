@@ -117,6 +117,10 @@
   // ---------- 7. Petite vibration sur les actions qui comptent (Android) ----------
   if (navigator.vibrate) { const s0 = Deco.son; Deco.son = function (t) { const m = { piece: 12, caisse: 12, pop: 8, deverrou: 10, suppr: [8, 40, 8], fete: [20, 50, 20, 50, 30] }; if (m[t] && !(S.data && S.data.sons === false)) navigator.vibrate(m[t]); return s0.apply(this, arguments); }; }
 
+  // Fenêtre « Payé le… » : « Autre date… » ouvre directement le calendrier de l'iPhone et valide dès qu'un jour est choisi
+  document.addEventListener('pointerdown', e => { const i = e.target.closest && e.target.closest('.cd-autre input'); if (i && !i.dataset.vu) { i.dataset.vu = 1; i.value = ''; } }, true);
+  document.addEventListener('change', e => { const i = e.target.closest && e.target.closest('.cd-autre input'); if (i && i.value) i.form.requestSubmit(); });
+
   // ---------- 3. Bouton « + » et feuille de saisie rapide ----------
   const plus = document.createElement('button'); plus.id = 'mc-plus'; plus.type = 'button'; plus.setAttribute('aria-label', 'Ajouter une opération');
   plus.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
@@ -145,19 +149,21 @@
       <label>Libellé<input id="fe-l" list="fe-libs" autocomplete="off" autocapitalize="sentences" placeholder="ex. Leclerc Drive" enterkeyhint="done"></label>
       <datalist id="fe-libs">${libs.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
       <div class="fe-ligne"><label>Catégorie<select id="fe-c"><option value="">Aucune</option>${S.data.categories.map(c => `<option>${esc(c.nom)}</option>`).join('')}</select></label></div>
-      <div class="fe-dates"><span class="faible">Date :</span><button type="button" class="fe-j" data-j="">inconnue</button><button type="button" class="fe-j" data-j="0">aujourd’hui</button><button type="button" class="fe-j" data-j="1">hier</button><button type="button" class="fe-j" data-j="autre">autre date</button></div>
-      <label class="fe-autre">Autre date<input type="date" id="fe-d" value=""></label>
+      <div class="fe-dates"><span class="faible">Date :</span><button type="button" class="fe-j" data-j="">inconnue</button><button type="button" class="fe-j" data-j="0">aujourd’hui</button><button type="button" class="fe-j" data-j="1">hier</button><label class="fe-j fe-j-autre" data-j="autre"><span>autre date</span><input type="date" id="fe-d" value="" aria-label="Autre date"></label></div>
       <p class="fe-err" role="alert"></p>
       <div class="fe-act"><button type="button" class="btn" data-fe="annuler">Annuler</button><button type="submit" class="btn fort">Ajouter</button></div>
     </form>`;
     const f = fe.querySelector('form'), m = f.querySelector('#fe-m'), l = f.querySelector('#fe-l'), c = f.querySelector('#fe-c'), err = f.querySelector('.fe-err');
     // Date laissée vide par défaut (date de prélèvement inconnue) ; raccourcis aujourd'hui / hier / vider
-    const champD = f.querySelector('#fe-d'), autre = f.querySelector('.fe-autre'), majJ = () => f.querySelectorAll('.fe-j').forEach(b => { const ouvert = autre.classList.contains('on');
-      b.classList.toggle('on', b.dataset.j === 'autre' ? ouvert : !ouvert && (b.dataset.j === '' ? !champD.value : champD.value === jourMoins(+b.dataset.j))); });
+    // « autre date » : le champ date est posé, invisible, sur la pastille ; un seul calendrier, celui de l'iPhone
+    const champD = f.querySelector('#fe-d'), txtAutre = f.querySelector('.fe-j-autre span'), AB = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
     const jourMoins = n => { const t = Calc.pd(AUJ), d = new Date(t.y, t.m - 1, t.d - n); return Calc.iso(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
-    f.querySelector('.fe-dates').addEventListener('click', e => { const b = e.target.closest('.fe-j'); if (!b) return;
-      if (b.dataset.j === 'autre') { autre.classList.add('on'); if (!champD.value) champD.value = jourMoins(0); majJ(); champD.focus(); try { champD.showPicker(); } catch (x) {} return; }
-      autre.classList.remove('on'); champD.value = b.dataset.j === '' ? '' : jourMoins(+b.dataset.j); majJ(); });
+    const majJ = () => { const v = champD.value, std = !v || v === jourMoins(0) || v === jourMoins(1);
+      f.querySelectorAll('.fe-j').forEach(b => { const j = b.dataset.j; b.classList.toggle('on', j === 'autre' ? !std : j === '' ? !v : v === jourMoins(+j)); });
+      txtAutre.textContent = std ? 'autre date' : (p => `le ${p.d} ${AB[p.m - 1]}`)(Calc.pd(v)); };
+    f.querySelector('.fe-dates').addEventListener('click', e => { const b = e.target.closest('.fe-j'); if (!b || b.dataset.j === 'autre') return;
+      champD.value = b.dataset.j === '' ? '' : jourMoins(+b.dataset.j); majJ(); });
+    champD.addEventListener('change', majJ);
     champD.addEventListener('input', majJ); majJ();
     const choisirType = k => { feType = k; f.querySelectorAll('[data-t]').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); };
     f.querySelector('.fe-types').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) choisirType(b.dataset.t); });
