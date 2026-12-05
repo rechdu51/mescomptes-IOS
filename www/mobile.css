@@ -1,0 +1,417 @@
+/* MesComptes — mise en page téléphone (chargée après app.css) */
+
+/* ---------- Écran de configuration ---------- */
+#mc-config{position:fixed;inset:0;z-index:2147483000;overflow:auto;-webkit-overflow-scrolling:touch;background:#141A33;color:#EEF1FA;font-family:var(--police,system-ui),system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 24px)}
+#mc-config .mcc-carte{max-width:460px;margin:0 auto}
+#mc-config .mcc-tete{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+#mc-config .mcc-tete img{border-radius:12px}
+#mc-config h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+#mc-config .mcc-tete p{margin:2px 0 0;color:#A9B1CC;font-size:14px}
+#mc-config h2{font-size:16px;font-weight:600;margin:26px 0 12px}
+#mc-config label{display:block;font-size:13px;color:#A9B1CC;margin-bottom:12px}
+#mc-config input,#mc-config select{display:block;width:100%;box-sizing:border-box;margin-top:6px;height:46px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+#mc-config input:focus,#mc-config select:focus{outline:2px solid #5CC8D7;outline-offset:1px}
+#mc-config .mcc-btn{display:block;width:100%;height:48px;margin-top:10px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+#mc-config .mcc-btn.fort{background:#5CC8D7;border-color:#5CC8D7;color:#0C1A2E}
+#mc-config .mcc-btn:active{transform:scale(.98)}
+#mc-config details{margin-top:14px;font-size:14px;color:#C9CFE3}
+#mc-config summary{cursor:pointer;padding:6px 0}
+#mc-config details p{margin:8px 0;color:#A9B1CC;line-height:1.5}
+#mc-config code{display:block;word-break:break-all;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.3);font-size:13px;color:#7BE0A8}
+#mc-config .mcc-note{font-size:13px;color:#A9B1CC;margin-top:10px}
+#mc-config .mcc-erreur{background:rgba(255,148,134,.14);border:1px solid rgba(255,148,134,.45);color:#FFC4BA;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
+
+/* ---------- Structure : en-tête en haut, onglets en bas, la vue défile entre les deux ---------- */
+html,body{height:100%;overscroll-behavior:none}
+body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html #app,html[data-nav] #app{display:flex!important;flex-direction:column;height:100dvh!important;grid-template-columns:none!important}
+html #main{height:auto!important;flex:1;min-height:0;display:flex;flex-direction:column}
+html #vue{flex:1;min-height:0;padding:14px 12px calc(86px + env(safe-area-inset-bottom))!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+/* Onglets en bas de l'écran */
+html #nav{position:fixed!important;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));top:auto!important;z-index:50;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:space-around;gap:0!important;padding:6px 4px!important;margin:0!important;border-radius:22px!important;width:auto!important;height:auto!important;border:1px solid var(--ligne)!important;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+html #nav .marque,html #nav .pied,html #nav .nav-repere,html #nav button.replier{display:none!important}
+html #nav button{flex:1 1 0;min-width:0;flex-direction:column!important;gap:3px!important;padding:6px 0 5px!important;border-radius:14px!important;justify-content:center;align-items:center;position:relative;box-shadow:none!important;translate:none!important}
+html #nav button::before{display:none!important}
+html #nav button .ico-nav{display:flex;width:22px;height:22px;align-items:center;justify-content:center}
+html #nav button .ico-nav svg{width:22px;height:22px}
+html #nav button .lib{display:none!important}
+html #nav button::after{content:"";font-size:10px;font-weight:500;line-height:1;letter-spacing:0;white-space:nowrap}
+html #nav button[data-v=synthese]::after{content:"Synthèse"}
+html #nav button[data-v=operations]::after{content:"Opérations"}
+html #nav button[data-v=recurrentes]::after{content:"Récur."}
+html #nav button[data-v=credits]::after{content:"Crédits"}
+html #nav button[data-v=epargne]::after{content:"Épargne"}
+html #nav button[data-v=annee]::after{content:"Année"}
+html #nav button[data-v=parametres]::after{content:"Paramètres"}
+html #nav button[aria-current=page]{background:var(--nav-actif)!important;color:var(--nav-actif-texte)!important}
+html #nav .pastille{position:absolute;top:1px;left:calc(50% + 6px);margin:0!important;min-width:16px;height:16px;padding:0 4px!important;box-sizing:border-box;font-size:10px!important;line-height:16px;text-align:center;border-radius:8px}
+
+/* En-tête : année, solde et cloche sur une ligne, mois en bande qui défile */
+html #regle{display:grid!important;grid-template-columns:auto 1fr auto;grid-template-areas:"an solde etat" "mois mois mois";align-items:center;gap:4px 8px!important;padding:calc(env(safe-area-inset-top) + var(--mc-haut,0px) + 6px) 12px 0!important;margin:0!important;border-radius:0!important;border-width:0 0 1px!important}
+html #regle .an{grid-area:an;padding-bottom:0!important}
+html #regle .an b{font-size:19px!important;min-width:44px!important}
+html #regle .mois{grid-area:mois;display:flex!important;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;gap:2px!important;margin:0 -12px;padding:0 12px;mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
+html #regle .mois::-webkit-scrollbar{display:none}
+html #regle .m{flex:0 0 auto;min-width:54px!important;scroll-snap-align:center}
+html #regle .m .jauge{height:18px!important}
+html #regle .m span{font-size:12.5px!important}
+html #regle .etat{grid-area:etat;min-width:0!important;padding-bottom:0!important;gap:6px}
+html #regle > :not(.an):not(.mois):not(.etat){grid-area:solde;justify-self:center;min-width:0}
+html #regle .mois-repere,html #regle [class*=repere]{display:none!important}
+
+/* ---------- Contenu ---------- */
+html .entete{gap:10px!important;margin-bottom:12px!important}
+html .entete h1{font-size:26px!important}
+html .entete .outils{width:100%;display:flex;gap:8px}
+html .entete .outils .btn{flex:1}
+html .entete .outils [data-act=edition]{flex:0 0 auto}
+html .titre-meteo{gap:12px!important}
+html .titre-meteo>:first-child{width:52px!important;height:52px!important;flex:none}
+html .bloc{padding:14px!important;margin-bottom:12px!important;border-radius:var(--r-carte,18px)}
+html .tuiles,html .deux-tuiles,html .deux{display:block!important}
+html .tuiles>*,html .deux-tuiles>*{width:auto!important}
+html .titre{flex-wrap:wrap;gap:8px}
+html .titre h2{font-size:17px}
+html .equation{display:grid!important;grid-template-columns:1fr 1fr;gap:10px 12px!important}
+html .equation .op{display:none!important}
+html .equation .terme b{font-size:20px!important}
+html .equation .terme.resultat{grid-column:1/-1;border-left:0!important;padding-left:0!important;border-top:1px solid var(--ligne);padding-top:10px!important;margin:0!important}
+html .equation .terme.resultat b{font-size:32px!important}
+html .detail{grid-template-columns:1fr 1fr!important}
+html .budgets{grid-template-columns:1fr!important}
+html .defile{margin:0 -14px;padding:0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+html table{font-size:13.5px}
+html .liste-simple>div{flex-wrap:wrap;gap:6px}
+html .points-bas{grid-template-columns:1fr!important}
+
+/* Boutons et champs : taille de doigt, pas de zoom automatique sur iPhone */
+html .btn{min-height:40px}
+html .btn.petit{min-height:34px}
+html .ico{min-width:36px;min-height:36px}
+html input,html select,html textarea{font-size:16px!important}
+
+/* Fenêtres : plein écran par le bas */
+html #dlg{width:100%!important;max-width:100%!important;max-height:92dvh!important;margin:auto 0 0!important;border-radius:22px 22px 0 0!important;padding-bottom:calc(14px + env(safe-area-inset-bottom))!important;box-sizing:border-box}
+html #dlg .champs,html #dlg .grille{grid-template-columns:1fr!important}
+
+/* Bulles d'aide au survol : pas de survol sur téléphone */
+@media (hover:none){ html #tip{display:none!important} }
+html #toasts{bottom:calc(92px + env(safe-area-inset-bottom))!important;left:12px!important;right:12px!important}
+
+/* Actions réservées au PC */
+html .liste-simple>div:has([data-act=dossier]),html .liste-simple>div:has([data-act=importXLSX]){display:none!important}
+html #nav{background:var(--surface,#1b2033)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html #nav button::after{font-size:9.5px}
+html #regle{background:var(--surface)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* Formulaire de saisie : Libellé en premier, Montant à côté du type, gros bouton Ajouter */
+html #saisie.saisie{grid-template-columns:1fr 1fr!important;gap:10px!important}
+html #saisie>label:nth-of-type(2){grid-column:1/-1;order:-2}
+html #saisie>label:nth-of-type(4){order:-1}
+html #saisie>label:nth-of-type(1){order:-1}
+html #saisie .compte{grid-column:1/-1!important}
+html #saisie>.btn{grid-column:1/-1;order:5;min-height:48px;font-size:16px}
+html #saisie input,html #saisie select{min-height:44px;width:100%;box-sizing:border-box}
+
+/* Listes d'opérations : chaque ligne devient une petite carte (icône, libellé, montant, puis date et étiquettes) */
+html #ops thead,html #ops tfoot tr>td:empty{display:none}
+html #ops table,html #ops tbody,html #ops tfoot{display:block;width:100%}
+html #ops .defile{margin:0;padding:0;overflow:visible}
+html #ops tr{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"cat lib mt" "cat quand act" ". notes notes";column-gap:10px;row-gap:1px;align-items:center;padding:9px 10px!important;border-radius:14px;margin-bottom:6px}
+html #ops tr>td{display:block;padding:0!important;border:0!important;background:none!important;min-width:0}
+html #ops tr>td:nth-child(1){grid-area:quand;font-size:12.5px}
+html #ops tr>td:nth-child(2){display:none}
+html #ops tr>td:nth-child(3){grid-area:cat;align-self:start}
+html #ops tr>td:nth-child(3) .cat-nom{display:none}
+html #ops tr>td:nth-child(3) .cat-ico{width:34px;height:34px}
+html #ops tr>td:nth-child(4){grid-area:lib;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #ops tr>td:nth-child(4) .lien-lib{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:left}
+html #ops tr>td:nth-child(5){grid-area:notes;display:flex;flex-wrap:wrap;gap:4px}
+html #ops tr>td:nth-child(5):empty{display:none}
+html #ops tr>td:nth-child(6){grid-area:mt;font-weight:700;white-space:nowrap;text-align:right}
+html #ops tr>td:nth-child(7){grid-area:act;justify-self:end;display:flex;gap:2px}
+html #ops tr>td[colspan]{grid-column:1/-1;grid-area:auto}
+html #ops tr:has(>td[colspan]:only-child){display:block!important;padding:12px 4px 4px!important;background:none!important}
+html #ops tfoot tr{display:flex!important;justify-content:space-between;gap:8px;font-weight:600}
+html #ops tfoot tr>td{display:block}
+html .tete-doublon{display:flex!important;flex-wrap:wrap;justify-content:space-between;gap:6px}
+html #ops table{min-width:0!important}
+html #ops tr{box-sizing:border-box;width:100%!important;background:color-mix(in srgb,var(--texte) 5%,transparent)!important;box-shadow:none!important;border-left:3px solid transparent!important}
+html #ops tr>td{box-shadow:none!important}
+html #ops tr.paquet{background:color-mix(in srgb,var(--accent) 12%,transparent)!important}
+html #ops tr:has(.t-revenu){border-left-color:var(--t-revenu)!important}
+html #ops tr:has(.t-epargne){border-left-color:var(--t-epargne)!important}
+html #ops tr:has(.t-virement),html #ops tr:has(.t-retrait){border-left-color:var(--t-virement)!important}
+html #ops tr.avenir{border-left-color:#D9A21B!important}
+html #ops tbody tr>td:first-child{box-shadow:none!important}
+html #ops tr>td:nth-child(7) .btn{min-height:30px;padding:0 10px}
+html #ops tr>td:nth-child(7) .ico{min-width:32px;min-height:32px}
+html #ops td.actions,html #ops td:nth-child(7){position:static!important}
+html #ops tr.paquet>td:nth-child(7) .btn{font-size:13px}
+
+/* Récurrentes : une carte par ligne (libellé, prévu, pointage, actions) ; le détail des 12 mois reste sur le PC et dans Année */
+html #vue table.serre:has([data-g=rec]),html #vue table.serre:has([data-g=rev]){display:block;min-width:0!important}
+html #vue table.serre:has([data-g=rec]) thead,html #vue table.serre:has([data-g=rev]) thead{display:none}
+html #vue table.serre:has([data-g=rec]) tbody,html #vue table.serre:has([data-g=rev]) tbody,html #vue table.serre:has([data-g=rec]) tfoot,html #vue table.serre:has([data-g=rev]) tfoot{display:block}
+html #vue table.serre:has([data-g=rec]) tr,html #vue table.serre:has([data-g=rev]) tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nom prevu" "etat act";gap:6px 10px;align-items:center;padding:10px 12px;margin-bottom:6px;border-radius:14px;background:color-mix(in srgb,var(--texte) 5%,transparent)}
+html #vue table.serre:has([data-g=rec]) tr>td,html #vue table.serre:has([data-g=rev]) tr>td{display:none;padding:0!important;border:0!important;background:none!important;position:static!important;box-shadow:none!important}
+html #vue table.serre:has([data-g=rec]) tr>td:nth-child(1),html #vue table.serre:has([data-g=rev]) tr>td:nth-child(1){display:block;grid-area:nom;font-weight:600}
+html #vue table.serre:has([data-g=rec]) tr>td:nth-child(2),html #vue table.serre:has([data-g=rev]) tr>td:nth-child(2){display:block;grid-area:prevu;font-weight:700;text-align:right}
+html #vue table.serre:has([data-g=rec]) tr>td:nth-child(2)::after,html #vue table.serre:has([data-g=rev]) tr>td:nth-child(2)::after{content:" €";font-weight:600}
+html #vue table.serre:has([data-g=rec]) tr>td:nth-child(3),html #vue table.serre:has([data-g=rev]) tr>td:nth-child(3){display:block;grid-area:etat}
+html #vue table.serre:has([data-g=rec]) tr>td:last-child,html #vue table.serre:has([data-g=rev]) tr>td:last-child{display:flex;grid-area:act;justify-self:end;gap:2px}
+html #vue table.serre:has([data-g=rec]) tfoot tr,html #vue table.serre:has([data-g=rev]) tfoot tr{grid-template-areas:"nom prevu";background:none}
+html #vue table.serre:has([data-g=rec]) tfoot tr>td:last-child,html #vue table.serre:has([data-g=rev]) tfoot tr>td:last-child{display:none}
+
+/* Grands tableaux (Année, Épargne, échéanciers) : ils défilent de côté, la première colonne reste visible */
+html .defile table.serre th:first-child,html .defile table.serre td:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}
+html #vue table.serre:has([data-g=rec]) tr,html #vue table.serre:has([data-g=rev]) tr{box-sizing:border-box;width:100%}
+html #vue .defile:has(table.serre [data-g=rec]),html #vue .defile:has(table.serre [data-g=rev]){overflow:visible;margin:0;padding:0}
+/* Paramètres > Catégories : catégorie, budget et actions sur une ligne */
+html #vue table:has([data-act=catIcone]){display:block;min-width:0!important}
+html #vue table:has([data-act=catIcone]) thead{display:none}
+html #vue table:has([data-act=catIcone]) tbody{display:block}
+html #vue table:has([data-act=catIcone]) tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;box-sizing:border-box;width:100%;padding:6px 4px;border-bottom:1px solid var(--ligne)}
+html #vue table:has([data-act=catIcone]) td{padding:0!important;border:0!important}
+html #vue table:has([data-act=catIcone]) td:nth-child(2){display:none}
+html #vue .defile:has(table [data-act=catIcone]){overflow:visible;margin:0;padding:0}
+html #vue tr>td.actions{width:auto!important}
+html .courbe-axe span:nth-child(2){display:none}
+
+/* ---------- Bouton « + » ---------- */
+#mc-plus{position:fixed;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:60;width:58px;height:58px;border-radius:20px;border:0;background:var(--fort-fond,#5CC8D7);color:var(--fort-texte,#0E1A22);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(0,0,0,.35);cursor:pointer}
+#mc-plus:active{transform:scale(.94)}
+#mc-plus[hidden]{display:none}
+html.feuille-ouverte #mc-plus{opacity:0;pointer-events:none}
+/* ---------- Feuille de saisie ---------- */
+#mc-feuille{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:100%;max-height:92dvh;box-sizing:border-box;border:0;border-radius:24px 24px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));background:var(--surface);color:var(--texte);box-shadow:0 -12px 40px rgba(0,0,0,.35)}
+#mc-feuille::backdrop{background:rgba(0,0,0,.45)}
+@media (prefers-reduced-motion:no-preference){
+  #mc-feuille[open]{animation:feMonte .32s cubic-bezier(.2,.9,.25,1)}
+  #mc-feuille.sortie{animation:feDescend .2s ease forwards}
+  #mc-feuille[open]::backdrop{animation:feVoile .32s ease}
+}
+@keyframes feMonte{from{transform:translateY(100%)}}
+@keyframes feDescend{to{transform:translateY(100%)}}
+@keyframes feVoile{from{opacity:0}}
+.fe{display:flex;flex-direction:column;gap:12px}
+.fe-poignee{width:40px;height:5px;border-radius:3px;background:var(--ligne);margin:4px auto 2px}
+.fe h2{margin:0;font-size:18px}.fe h2 small{font-weight:400;color:var(--texte-2);font-size:14px;margin-left:6px}
+.fe-types{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:14px;background:var(--champ,transparent);border:1px solid var(--ligne)}
+.fe-types button{font:inherit;font-size:15px;min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--texte-2);cursor:pointer}
+.fe-types button.on{background:var(--fort-fond);color:var(--fort-texte);font-weight:600}
+.fe label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--texte-2)}
+.fe input,.fe select{font:inherit;font-size:16px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--ligne);background:var(--champ,transparent);color:var(--texte);box-sizing:border-box;width:100%}
+.fe-montant .fe-m{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--fort-fond);padding-bottom:2px}
+.fe-montant input{border:0;background:transparent;font-size:40px!important;font-weight:700;min-height:56px;padding:0;font-variant-numeric:tabular-nums}
+.fe-montant b{font-size:28px;color:var(--texte-2)}
+.fe-ligne{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fe-err{margin:0;min-height:1em;color:var(--rouge);font-size:13px}
+.fe-act{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.fe-act .btn{min-height:50px;font-size:16px}
+#fe-c.devinee{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 60%,transparent)}
+/* ---------- Glisser une opération ---------- */
+html #ops tr[data-oid]{touch-action:pan-y;transition:transform .25s cubic-bezier(.2,.9,.25,1),box-shadow .15s}
+html #ops tr[data-glisse="g"]{box-shadow:inset calc(var(--glisse,0) * -6px) 0 0 var(--rouge)!important}
+html #ops tr[data-glisse="d"]{box-shadow:inset calc(var(--glisse,0) * 6px) 0 0 var(--vert)!important}
+html #ops tr.glisse-suppr{background:color-mix(in srgb,var(--rouge) 18%,transparent)!important}
+html #ops tr.glisse-paye{background:color-mix(in srgb,var(--vert) 18%,transparent)!important}
+/* ---------- Tirer pour actualiser ---------- */
+#mc-tirer{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + var(--mc-haut,0px) + 40px);z-index:70;transform:translate(-50%,0);opacity:0;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--ligne);color:var(--texte-2);font-size:13px;pointer-events:none;transition:opacity .15s}
+#mc-tirer.visible{opacity:1}
+.mc-tirer-roue{width:16px;height:16px;border-radius:50%;border:2px solid var(--ligne);border-top-color:var(--accent);transform:rotate(var(--tour,0deg))}
+#mc-tirer.charge .mc-tirer-roue{animation:empRoue .8s linear infinite}
+/* ---------- Tuiles repliables ---------- */
+html .bloc .titre:has(.mc-replier){flex-wrap:nowrap;align-items:center}
+.mc-replier{flex:none;margin-left:auto;width:40px;height:40px;border-radius:12px;border:1px solid var(--ligne);background:transparent;color:var(--texte-2);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .2s}
+.mc-replier[aria-expanded="true"] svg{transform:rotate(180deg)}
+.mc-replier svg{transition:transform .2s}
+html:not(.mc-ouv-defis) #vue .bloc[data-tuile=defis]:has(.mc-replier)>:not(.titre):not(.mc-resume){display:none!important}
+html:not(.mc-ouv-defis) #vue .bloc[data-tuile=defis]:has(.mc-replier) .titre p{display:none}
+html:not(.mc-ouv-categories) #vue .bloc[data-tuile=categories]:has(.mc-replier)>:not(.titre):not(.mc-resume){display:none!important}
+html:not(.mc-ouv-categories) #vue .bloc[data-tuile=categories]:has(.mc-replier) .titre p{display:none}
+html:not(.mc-ouv-abonnements) #vue .bloc[data-tuile=abonnements]:has(.mc-replier)>:not(.titre):not(.mc-resume){display:none!important}
+html:not(.mc-ouv-abonnements) #vue .bloc[data-tuile=abonnements]:has(.mc-replier) .titre p{display:none}
+html:not(.mc-ouv-epargne) #vue .bloc[data-tuile=epargne]:has(.mc-replier)>:not(.titre):not(.mc-resume){display:none!important}
+html:not(.mc-ouv-epargne) #vue .bloc[data-tuile=epargne]:has(.mc-replier) .titre p{display:none}
+#vue .bloc .titre:has(.mc-replier[aria-expanded=false]){margin-bottom:0}
+/* Thème de ce téléphone */
+
+/* Toasts : bien cadrés, à gauche du bouton « + » */
+html #toasts{transform:none!important;left:12px!important;right:86px!important;align-items:stretch}
+html #toasts .toast{max-width:none}
+/* Le bouton « + » remplace « Ajouter une opération » en haut de la Synthèse */
+html .entete .outils [data-act=vue][data-v=operations]{display:none}
+html #vue{padding-bottom:calc(160px + env(safe-area-inset-bottom))!important}
+html.mc-haut{--mc-haut:92px}
+html .liste-simple>div.pc-seul{display:none!important}
+/* Panneau des alertes : pleine largeur, entre l'en-tête et la barre du bas */
+html #panneau-alertes{left:10px!important;right:10px!important;width:auto!important;transform-origin:top center}
+html #panneau-alertes .al-act{flex-wrap:wrap}
+
+/* ===== Retouches téléphone (tour complet) ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* iOS ne grossit pas le texte de lui-même */
+/* Saisie rapide : montant sans trait de couleur dessous */
+.fe-montant .fe-m{border-bottom:0!important;padding:0 14px!important;border:1px solid var(--ligne)!important;border-radius:14px;background:var(--champ,transparent)}
+.fe-montant input{font-size:32px!important;min-height:58px!important;outline:none;border:0!important;background:transparent!important;padding:0!important}
+.fe-montant .fe-m:focus-within{border-color:var(--accent)!important}
+.fe-montant b{font-size:22px!important}
+/* Alertes : plus compactes et plus lisibles */
+html #panneau-alertes{padding:12px 12px 8px!important}
+html #panneau-alertes .pa-tete{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+html #panneau-alertes h2{font-size:15px!important;margin:0}
+html #panneau-alertes .pa-tete .btn{min-height:28px!important;padding:0 10px!important;font-size:12px!important}
+html #panneau-alertes ul{gap:6px}
+html #panneau-alertes .al{gap:8px;padding:8px 10px 8px 0}
+html #panneau-alertes .al b{font-size:13.5px;line-height:1.3}
+html #panneau-alertes .al span{font-size:12.5px;line-height:1.35}
+html #panneau-alertes .al-act{gap:6px;margin-top:6px}
+html #panneau-alertes .al-act .btn{min-height:28px!important;padding:0 10px!important;font-size:12px!important;border-radius:8px}
+/* Synthèse : case « catégories vides » sous le titre, pas coincée à côté */
+html .bloc[data-tuile] .titre:has(> label.doux){flex-wrap:wrap!important}
+html .bloc[data-tuile] .titre > label.doux{flex-basis:100%;order:3;font-size:13px;display:flex;align-items:center;gap:6px;margin-top:2px}
+html .bloc[data-tuile] .titre:has(> label.doux) .mc-replier{order:2}
+/* Réglages › Apparence : réglages propres au téléphone sur une ligne à part */
+.mc-appareil{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
+.mc-appareil label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--texte-2)}
+.mc-appareil select{width:100%}
+/* Réglages : le bloc « Fond et verre » ne sert qu'aux thèmes Liquid Glass */
+html .fonds-bloc.inactif{display:none!important}
+/* Réglages › Copies et export : bouton toujours à droite */
+html .liste-simple>div>span:first-child{flex:1 1 170px;min-width:0}
+html .liste-simple>div>.btn,html .liste-simple>div>.outils{flex:none;margin-left:auto}
+html .defile table.serre th:first-child{z-index:3!important;background:var(--entete)!important}html .defile table.serre td:first-child{z-index:2!important;box-shadow:6px 0 8px -8px rgba(0,0,0,.4)}
+/* La feuille sort du bouton « + » : l'animation est faite en JS (clip-path), on coupe la glissade CSS */
+#mc-feuille.morph{animation:none!important}
+/* Animation du « + » plus fluide sur iPhone : origine en haut à gauche pour le FLIP, voile de couleur, pas de flou derrière la feuille */
+#mc-feuille{transform-origin:0 0}
+#mc-feuille .fe-voile{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0}
+#mc-feuille.morph{will-change:transform}
+#mc-feuille::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.5)}
+html #vue th{top:-14px}
+.fe-dates{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:-4px;font-size:13px}
+.fe-j{font:inherit;font-size:13px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--ligne);background:transparent;color:var(--texte-2);cursor:pointer}
+.fe-j.on{border-color:var(--accent);color:var(--texte);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.choix-date .cd-montant input{font-size:16px}
+.pt-pli .rp-txt b{font-size:16px}.pt-pli .rp-m{font-size:15px}
+
+/* ===== Retouches téléphone (audit d'interface) ===== */
+/* --- Opérations : pas de formulaire (le « + » ouvre la feuille), filtres sur une ligne qui défile --- */
+html .saisie-bloc{display:none!important}
+html .btn-lot-tel{display:inline-flex!important}
+html .filtres{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;width:calc(100% + 28px);margin:0 -14px;padding:2px 14px 6px;box-sizing:border-box;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 14px),transparent)}
+html .filtres::-webkit-scrollbar{display:none}
+html .filtres>*{flex:0 0 auto;width:auto;min-width:0;min-height:44px;box-sizing:border-box}
+html .filtres #f_q{width:170px}
+html #ops tr>td:nth-child(4){overflow:visible}
+html #ops tr>td:nth-child(4) .lien-lib{display:block;max-width:100%;box-sizing:border-box;padding:10px 0;margin:-10px 0}
+html #ops .op-cat{display:block;margin-top:1px;font-size:12px;font-weight:400;color:var(--texte-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html #ops tr>td:nth-child(7){gap:8px;align-items:center}
+html #ops tr>td:nth-child(7) .ico{min-width:36px;min-height:36px}
+html .bloc>.titre>.outils{flex-wrap:wrap;width:100%;gap:8px}
+#mc-menu-op{position:fixed;z-index:90;min-width:210px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--ligne);box-shadow:0 12px 32px rgba(0,0,0,.35);display:flex;flex-direction:column}
+#mc-menu-op button{font:inherit;font-size:15px;text-align:left;min-height:48px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--texte);cursor:pointer}
+#mc-menu-op button:active{background:var(--survol)}
+#mc-menu-op button.danger{color:var(--rouge);margin-top:6px;border-top:1px solid var(--ligne);border-radius:0 0 10px 10px}
+html #ops tr{row-gap:2px}
+/* --- Zones tactiles d'au moins 44 px (zone élargie par un pseudo-élément, sans grossir l'aspect) --- */
+html .ico,html .btn.petit,html .cloche{position:relative}
+html .ico::before,html .btn.petit::before,html .cloche::before{content:"";position:absolute;inset:-5px -5px}
+html .btn.petit::before{inset:-7px -4px}
+html .ico+.ico{margin-left:6px}
+html .ico[data-act$=Supprimer]{margin-left:14px}
+html label.doux{display:flex;align-items:center;gap:10px;min-height:44px}
+html label.doux input[type=checkbox]{width:22px;height:22px;flex:none;margin:0}
+html .lien-cat{display:inline-flex;align-items:center;min-height:44px}
+html #regle .an .ico{min-width:44px;min-height:44px}
+html .cd-sans{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;margin-left:-6px}
+html .mc-replier{width:44px;height:44px}
+html .fe-j{min-height:44px;padding:0 16px}
+html .ico[data-act=defiSupprimer]{margin-left:8px}
+/* --- Synthèse : résumé d'une ligne quand la tuile est repliée, case « catégories vides » cachée --- */
+.mc-resume{display:none;margin:8px 0 0;font-size:13.5px;line-height:1.4;color:var(--texte-2)}
+html:not(.mc-ouv-defis) #vue .bloc[data-tuile=defis]>.mc-resume,html:not(.mc-ouv-categories) #vue .bloc[data-tuile=categories]>.mc-resume,html:not(.mc-ouv-abonnements) #vue .bloc[data-tuile=abonnements]>.mc-resume,html:not(.mc-ouv-epargne) #vue .bloc[data-tuile=epargne]>.mc-resume{display:block}
+html:not(.mc-ouv-categories) #vue .bloc[data-tuile=categories] .titre>label.doux{display:none}
+html #vue{padding-bottom:calc(172px + env(safe-area-inset-bottom))!important}
+html .bloc[data-tuile=compte] .terme.resultat.secondaire b{font-size:22px!important}
+html .defi-idees .btn.idee{white-space:normal;min-height:44px}
+/* --- Épargne : une carte par compte --- */
+.ep-cartes{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.ep-carte{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--texte) 5%,transparent)}
+.ec-haut{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ec-haut b{font-size:15.5px}
+.ec-solde{font-size:30px;font-weight:600;line-height:1.15;margin-top:2px}
+.ec-sous{font-size:13px;color:var(--texte-2);margin-top:2px}
+.ec-mois{display:flex;gap:6px;overflow-x:auto;margin:10px -14px 0;padding:0 14px 2px;scrollbar-width:none}
+.ec-mois::-webkit-scrollbar{display:none}
+.ec-m{flex:0 0 auto;min-width:62px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 8px;border:1px solid var(--ligne);border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.ec-m small{font-size:11.5px;color:var(--texte-2)}
+.ec-m b{font-size:13.5px;font-weight:600}
+.ec-m.ici{border-color:var(--accent)}
+/* --- Année : liste mois par mois à la place du graphique, colonne Total collée à droite --- */
+.an-mois{list-style:none;margin:6px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px}
+.an-mois li{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--texte) 5%,transparent);display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.an-mois li.ici{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.am-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.am-t b{font-size:15px}
+.am-t span{font-size:14px;font-weight:600}
+.am-l{display:grid;grid-template-columns:60px minmax(0,1fr) 72px;gap:8px;align-items:center;font-size:12.5px;color:var(--texte-2)}
+.am-l i{display:block;height:8px;border-radius:4px}
+.am-l .rev{background:var(--revenus)}
+.am-l .sor{background:var(--sorties)}
+.am-l .num{text-align:right;color:var(--texte);font-size:13px}
+html .legende span:last-child{display:none}
+html table.tab-annee th:last-child,html table.tab-annee td:last-child{position:sticky;right:0;z-index:2;background:var(--surface);box-shadow:-6px 0 8px -8px rgba(0,0,0,.45)}
+html table.tab-annee th:last-child{background:var(--entete);z-index:3}
+html table.tab-annee tr.somme td:last-child{background:var(--surface)}
+/* --- Crédits : carte compacte, détail replié, pas de carte dans une carte --- */
+html .cr-liste{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important}
+html .cartes-credit{gap:10px}
+html .carte-credit>.face{height:auto;padding:14px}
+html .carte-credit:not(.retournee)>.dos{display:none}
+html .cr-pc{display:none}
+html .cr-resume{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-top:8px;font-size:13px;color:var(--texte-2)}
+html .cr-resume b{color:var(--texte);font-weight:600}
+html .cr-detail{margin-top:8px;border-top:1px solid var(--ligne-2)}
+html .cr-detail>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px;font-weight:600;color:var(--accent)}
+html .cr-detail>summary::-webkit-details-marker{display:none}
+html .cr-detail>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:4px;transition:transform .2s}
+html .cr-detail[open]>summary::after{transform:rotate(-135deg)}
+html .cr-detail .suivi{background:none;padding:8px 0 0;border-radius:0}
+html .cr-detail .pied-carte{flex-direction:column;align-items:stretch;gap:10px}
+html .cr-detail .pc-boutons{justify-content:flex-start}
+html .cr-mob{font-size:12.5px;margin-bottom:4px}
+/* --- Récurrentes : jour de prélèvement sur chaque carte, blocs « Inactives » --- */
+html .rec-jour{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--texte-2)}
+html .etiq-jour{display:none}
+html .rec-inactives .defile{overflow:visible;margin:0;padding:0}
+html .rec-inactives>summary{min-height:44px}
+/* --- Paramètres : catégories repliées derrière une ligne --- */
+html .deux:has(.col-donnees){display:flex!important;flex-direction:column}
+html .col-donnees{display:contents}
+html .comptes-param{order:1}
+html .cats-param{order:2}
+html .emplacement-param{order:3}
+html .cats-det>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;min-height:44px}
+html .cats-det>summary::-webkit-details-marker{display:none}
+html .cats-det>summary b{font-size:17px}
+html .cats-det>summary small{grid-column:1;color:var(--texte-2);font-size:13px}
+html .cats-det>summary::after{content:"›";grid-column:2;grid-row:1/3;font-size:28px;line-height:1;color:var(--texte-2);transition:transform .2s}
+html .cats-det[open]>summary::after{transform:rotate(90deg)}
+html .cats-det[open]>summary{margin-bottom:10px}
+html .cats-det .titre h2{display:none}
+/* --- Feuille « + » : une seule façon de choisir la date --- */
+.fe-ligne{grid-template-columns:1fr}
+.fe label.fe-autre{display:none}
+.fe label.fe-autre.on{display:flex}
+html #ops tr>td:nth-child(7) .btn{margin-right:2px}
+html table.tab-annee th,html table.tab-annee td{padding-left:6px;padding-right:6px}
+html table.tab-annee td:first-child,html table.tab-annee th:first-child{max-width:116px;white-space:normal;font-size:13px;line-height:1.25}
+html table.tab-annee th:last-child,html table.tab-annee td:last-child{min-width:84px}
+html .defile:has(table.tab-annee){padding-right:0;max-width:none;width:calc(100% + 28px)}
+html table.tab-annee th:last-child,html table.tab-annee td:last-child{padding-right:16px;min-width:92px}
+html .cr-detail .pied-carte .etiq{align-self:flex-start}
+
+#mc-config .mcc-info{background:rgba(92,200,215,.14);border:1px solid rgba(92,200,215,.45);color:#CFF3F8;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
+#mc-config .mcc-info[hidden]{display:none}

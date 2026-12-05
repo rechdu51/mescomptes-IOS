@@ -1,0 +1,131 @@
+MesComptes : une vraie appli sur l'iPhone (installée avec SideStore ou AltStore)
+================================================================================
+
+But : avoir l'icône MesComptes sur l'iPhone, une appli qui s'ouvre en plein écran,
+avec les MÊMES comptes que sur le PC (le fichier MesComptes-donnees.json de votre Google Drive).
+
+Comment ça marche, en deux phrases :
+  - Un ordinateur Mac de GitHub (gratuit) fabrique l'appli pour vous : un fichier MesComptes.ipa.
+  - SideStore (ou AltStore), installé via votre PC Windows, signe ce fichier avec VOTRE identifiant Apple
+    gratuit et l'installe sur l'iPhone.
+
+À savoir avant de commencer
+  - Avec un identifiant Apple gratuit, l'appli doit être « renouvelée » tous les 7 jours (voir partie C).
+  - Un identifiant Apple gratuit permet peu d'applis installées de cette façon en même temps (environ 3).
+  - Conseil : créez un identifiant Apple SECONDAIRE (gratuit, sur appleid.apple.com) pour SideStore.
+    Votre mot de passe sert à signer l'appli ; mieux vaut ne pas y mettre votre identifiant principal.
+  - Gardez Code.gs et la clé secrète pour vous : ce sont les « clés » de vos comptes.
+  - Comptez environ 1 heure la première fois. Ensuite, plus rien à refaire (hors renouvellement).
+
+
+PARTIE A : préparer Google (le script qui donne accès au fichier de comptes)
+----------------------------------------------------------------------------
+Vous avez déjà un script « MesComptes » sur script.google.com (version Google actuelle).
+On le met à jour et on ajoute une petite « porte d'entrée » protégée par une clé.
+
+1. Ouvrez https://script.google.com et votre projet « MesComptes ».
+2. Ouvrez le fichier Code.gs. Effacez tout son contenu et collez à la place le contenu du nouveau
+   Code.gs (fourni dans MesComptes-google.zip). Enregistrez (Ctrl+S).
+3. Créez la clé secrète :
+     - en haut de l'éditeur, dans la liste des fonctions, choisissez « creerCleApi » ;
+     - cliquez sur « Exécuter » (Google peut demander d'autoriser : acceptez comme la 1re fois) ;
+     - en bas, dans « Journal d'exécution », une longue suite de lettres et de chiffres apparaît :
+       c'est la CLÉ. Copiez-la et gardez-la (par exemple dans un message à vous-même).
+       Traitez-la comme un mot de passe.
+4. Mettez d'abord à jour le 1er déploiement (celui d'avant, « Moi uniquement ») :
+   « Déployer » › « Gérer les déploiements » › crayon › Version : « Nouvelle version » › « Déployer ».
+5. Créez le 2e déploiement : « Déployer » › « Nouveau déploiement » › roue dentée › « Application Web » :
+     - Exécuter en tant que : Moi
+     - Qui a accès : Tout le monde
+   Cliquez sur « Déployer ».
+   (« Tout le monde » est nécessaire car l'appli iPhone n'est pas connectée à Google. Sans la clé,
+   personne ne peut rien lire : la clé est la protection.)
+6. Copiez l'adresse de l'« Application Web » de ce 2e déploiement : elle se termine par /exec.
+   Notez-la avec la clé.
+
+Gardez le 1er déploiement tel quel : il continue de servir la version Safari/écran d'accueil.
+
+
+PARTIE B : fabriquer MesComptes.ipa avec GitHub
+-----------------------------------------------
+1. Créez un compte gratuit sur https://github.com (« Sign up »), si vous n'en avez pas.
+2. Créez un dépôt : en haut à droite « + » › « New repository ».
+     - Repository name : mescomptes-ios
+     - Choisissez « Private » (privé)
+     - Cliquez « Create repository ».
+3. Envoyez le contenu de ce dossier :
+     - sur la page du dépôt vide, cliquez sur « uploading an existing file »
+       (ou « Add file › Upload files ») ;
+     - dans l'Explorateur Windows, ouvrez le dossier « ios-app » (dézippé), sélectionnez TOUT son contenu
+       (Ctrl+A) et glissez-le dans la page GitHub. Les dossiers .github, www et resources doivent être envoyés avec ;
+     - attendez la fin du téléversement, puis cliquez sur « Commit changes ».
+   IMPORTANT : le dossier « .github » (commence par un point) est parfois masqué par Windows.
+   Dans l'Explorateur : onglet « Affichage » › « Afficher » › cochez « Éléments masqués ».
+   Après l'envoi, vérifiez sur GitHub que vous voyez un dossier .github qui contient workflows, puis ios.yml.
+   S'il manque (GitHub ne l'a pas pris), créez-le à la main :
+     - « Add file › Create new file » ;
+     - dans la case du nom, tapez exactement : .github/workflows/ios.yml
+       (en tapant les « / », GitHub crée les dossiers) ;
+     - ouvrez le fichier ios.yml du dossier (clic droit › Ouvrir avec le Bloc-notes), copiez TOUT son contenu
+       et collez-le dans la grande zone de texte de GitHub ;
+     - « Commit changes ».
+4. Ouvrez l'onglet « Actions » du dépôt. Si GitHub demande d'activer les workflows, cliquez sur le bouton vert.
+   La construction « Construire MesComptes.ipa » démarre toute seule après l'envoi (sinon : cliquez sur
+   ce nom à gauche, puis « Run workflow »).
+5. Attendez environ 10 minutes : une pastille jaune tourne, puis devient verte avec une coche.
+   (Rouge = échec : cliquez dessus pour voir l'étape fautive et envoyez-moi une capture d'écran.)
+6. Cliquez sur la construction terminée. En bas de la page, section « Artifacts » :
+   cliquez sur « MesComptes-ipa » pour le télécharger (c'est un .zip).
+7. Faites un clic droit sur le .zip › « Extraire tout… » : vous obtenez MesComptes.ipa.
+
+Pour refaire l'appli plus tard (nouvelle version) : remplacez les fichiers du dépôt par les nouveaux
+puis reprenez à l'étape 4.
+
+
+PARTIE C : installer SideStore (ou AltStore) puis MesComptes
+-------------------------------------------------------------
+L'installation de SideStore elle-même change selon les versions : suivez la documentation officielle,
+https://docs.sidestore.io (AltStore : https://altstore.io). Ce que l'on sait de façon générale :
+
+1. Sur le PC Windows, installez iTunes depuis le site d'Apple (apple.com/fr/itunes),
+   PAS la version du Microsoft Store (elle ne convient pas à ces outils). Idem pour iCloud pour Windows :
+   la version du site d'Apple, si la documentation le demande.
+2. Sur l'iPhone, activez le Mode développeur : Réglages › Confidentialité et sécurité › Mode développeur
+   (faites défiler tout en bas), activez-le, l'iPhone redémarre, confirmez après le redémarrage.
+   (Cette option n'apparaît parfois qu'après la première installation d'une appli par SideStore/AltStore.)
+3. Suivez le guide de https://docs.sidestore.io pour installer SideStore depuis Windows,
+   avec l'identifiant Apple secondaire conseillé plus haut.
+4. Après l'installation, si l'iPhone indique « Développeur non approuvé » à l'ouverture :
+   Réglages › Général › VPN et gestion de l'appareil › votre identifiant Apple › « Faire confiance ».
+5. Envoyez MesComptes.ipa sur l'iPhone (Windows n'a pas AirDrop) :
+     - soit via iCloud Drive : sur le PC, glissez le fichier dans iCloud Drive (ou sur icloud.com › Drive),
+       puis retrouvez-le dans l'appli « Fichiers » de l'iPhone ;
+     - soit par e-mail : envoyez-vous le fichier en pièce jointe, puis ouvrez-le sur l'iPhone.
+6. Ouvrez le fichier .ipa avec SideStore (depuis l'appli Fichiers ou le mail : bouton Partager / « Ouvrir dans »,
+   ou directement depuis SideStore ; la marche exacte est dans https://docs.sidestore.io).
+   SideStore signe l'appli avec votre identifiant Apple et l'installe : l'icône MesComptes apparaît.
+7. Renouvellement tous les 7 jours : sans cela, l'appli cesse de s'ouvrir après 7 jours.
+     - SideStore sait le faire seul en arrière-plan (conditions et réglages : https://docs.sidestore.io).
+     - Sinon, ouvrez SideStore une fois par semaine et renouvelez MesComptes (« Refresh »).
+   Vos comptes ne sont pas perdus si l'appli expire : ils sont dans Google Drive. Il suffit de renouveler.
+
+
+PARTIE D : premier lancement de MesComptes
+-------------------------------------------
+1. Ouvrez MesComptes. Sur l'écran d'accueil, choisissez la zone « Mon Google Drive (via mon script) ».
+2. Collez l'adresse du script (celle qui finit par /exec) et la clé secrète.
+   Astuce : envoyez-vous ces deux textes par message pour les copier-coller sur l'iPhone.
+3. Appuyez sur « Tester » : « Connexion réussie : vos comptes ont été trouvés » doit s'afficher.
+   Puis « Enregistrer et ouvrir mes comptes ».
+4. C'est fini : les comptes s'affichent, les mêmes que sur le PC. Chaque modification est enregistrée
+   dans le fichier MesComptes-donnees.json de votre Google Drive ; le PC la retrouve.
+
+Messages possibles
+  - « Clé refusée » : recopiez la clé affichée par creerCleApi (sans espace avant ni après).
+  - « Réponse inattendue » : l'adresse n'est pas la bonne, ou le 2e déploiement n'est pas sur « Tout le monde ».
+  - « Fichier introuvable » : le fichier MesComptes-donnees.json doit être dans votre Google Drive.
+  - Sans réseau : l'appli ouvre la dernière copie lue. Ce que vous saisissez est gardé sur l'iPhone
+    et envoyé tout seul au retour du réseau (Paramètres › Mes données le signale).
+  - Pour changer l'adresse ou la clé : Paramètres › Mes données › « Modifier ».
+
+Besoin d'aide : envoyez-moi une capture d'écran de l'étape où ça bloque.

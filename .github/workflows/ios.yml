@@ -1,0 +1,117 @@
+# Construit MesComptes.ipa (NON signé) sur un Mac de GitHub, sans que vous ayez besoin d'un Mac.
+# La signature se fera ensuite sur votre PC par SideStore / AltStore avec votre identifiant Apple.
+name: Construire MesComptes.ipa
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # permet aussi de lancer à la main (onglet Actions > Run workflow)
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - name: Récupérer les fichiers du dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Installer les outils (npm)
+        run: |
+          set -euxo pipefail
+          npm install --no-audit --no-fund
+          ls node_modules/@capacitor
+
+      - name: Vérifier que l'appli web (www) est bien là
+        run: |
+          set -euxo pipefail
+          ls -la www
+          test -f www/index.html
+
+      - name: Créer le projet iOS (si absent)
+        run: |
+          set -euxo pipefail
+          if [ ! -d ios ]; then npx cap add ios; fi
+          ls -la ios ios/App
+
+      - name: Générer les icônes et l'écran de démarrage
+        run: |
+          set -euxo pipefail
+          ls -la resources
+          npx capacitor-assets generate --ios
+          ls ios/App/App/Assets.xcassets
+
+      - name: Copier l'appli web dans le projet iOS
+        run: |
+          set -euxo pipefail
+          npx cap sync ios
+          # Si les Pods (CocoaPods) n'ont pas été installés par cap, on les installe ici
+          if [ -f ios/App/Podfile ] && [ ! -d ios/App/Pods ]; then (cd ios/App && pod install); fi
+          ls -la ios/App
+
+      - name: Régler le nom affiché et la version
+        run: |
+          set -euxo pipefail
+          PLIST=ios/App/App/Info.plist
+          test -f "$PLIST"
+          VERSION=$(date -u +%Y.%m.%d)        # exemple : 2026.12.05
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName MesComptes" "$PLIST" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string MesComptes" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$PLIST" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $VERSION" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" "$PLIST" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string ${GITHUB_RUN_NUMBER}" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" "$PLIST"
+
+      - name: Compiler l'appli (Release, sans signature)
+        run: |
+          set -euxo pipefail
+          xcodebuild -version
+          cd ios/App
+          # Capacitor avec CocoaPods : un « workspace » ; avec Swift Package Manager : un « project ».
+          if [ -d App.xcworkspace ]; then
+            CIBLE="-workspace App.xcworkspace"
+          else
+            CIBLE="-project App.xcodeproj"
+          fi
+          echo "Cible de compilation : $CIBLE"
+          xcodebuild $CIBLE \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          echo "--- Contenu du dossier des produits ---"
+          ls -la build/Build/Products
+          ls -la build/Build/Products/Release-iphoneos
+
+      - name: Fabriquer MesComptes.ipa
+        run: |
+          set -euxo pipefail
+          # On cherche App.app dans le dossier de compilation (chemin normal : build/Build/Products/Release-iphoneos/App.app)
+          APP=$(find ios/App/build/Build/Products -maxdepth 2 -name "App.app" -type d | grep -i "iphoneos" | head -n 1)
+          echo "App trouvée : $APP"
+          test -d "$APP"
+          rm -rf Payload MesComptes.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/App.app
+          ls -la Payload/App.app | head -n 30
+          # Un .ipa est simplement un zip contenant le dossier Payload
+          zip -qry MesComptes.ipa Payload
+          ls -la MesComptes.ipa
+          unzip -l MesComptes.ipa | head -n 15
+
+      - name: Publier le fichier MesComptes.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: MesComptes-ipa
+          path: MesComptes.ipa
+          if-no-files-found: error
+          retention-days: 30

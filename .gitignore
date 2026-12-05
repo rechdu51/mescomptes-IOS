@@ -1,0 +1,4 @@
+node_modules/
+# Le dossier ios/ est recréé à chaque construction par « npx cap add ios »
+ios/
+.DS_Store

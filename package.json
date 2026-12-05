@@ -1,0 +1,14 @@
+{
+  "name": "mescomptes-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MesComptes - appli iPhone (Capacitor), construite sur GitHub Actions",
+  "dependencies": {
+    "@capacitor/core": "^7.4.0",
+    "@capacitor/ios": "^7.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.4.0"
+  }
+}

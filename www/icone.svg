@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- feuille de budget -->
+  <rect x="40" y="18" width="160" height="196" rx="20" fill="#D3DCFB"/>
+  <rect x="56" y="34" width="128" height="46" rx="12" fill="#4169C4"/>
+  <text x="120" y="68" text-anchor="middle" font-family="Inter Display, Inter, Arial, sans-serif" font-weight="700" font-size="30" fill="#fff">Budget</text>
+  <g stroke="#8EA2E8" stroke-width="7" stroke-linecap="round">
+    <path d="M64 104h112M64 128h96M64 152h70M64 176h56"/>
+  </g>
+  <!-- pièce -->
+  <circle cx="70" cy="196" r="40" fill="#F2A93B"/>
+  <circle cx="70" cy="196" r="31" fill="#F8C35C"/>
+  <path d="M83 181a17 17 0 1 0 0 30" fill="none" stroke="#B36A12" stroke-width="7" stroke-linecap="round"/>
+  <path d="M55 192h20M55 202h20" stroke="#B36A12" stroke-width="6" stroke-linecap="round"/>
+  <!-- calculatrice -->
+  <rect x="140" y="112" width="96" height="128" rx="16" fill="#2A2C2F"/><rect x="140" y="112" width="88" height="128" rx="16" fill="#46484C"/>
+  <path d="M222 112h-2a16 16 0 0 1 16 16v96a16 16 0 0 1-16 16h2a14 14 0 0 0 14-14V126a14 14 0 0 0-14-14z" fill="#2A2C2F"/>
+  <rect x="152" y="124" width="72" height="30" rx="7" fill="#F5A623"/>
+  <circle cx="160" cy="174" r="8" fill="#8DBA4E"/><circle cx="188" cy="174" r="8" fill="#4169C4"/><circle cx="216" cy="174" r="8" fill="#C23A22"/>
+  <g fill="#fff"><circle cx="160" cy="199" r="8"/><circle cx="188" cy="199" r="8"/><circle cx="216" cy="199" r="8"/>
+  <circle cx="160" cy="223" r="8"/><circle cx="188" cy="223" r="8"/><circle cx="216" cy="223" r="8"/></g>
+</svg>

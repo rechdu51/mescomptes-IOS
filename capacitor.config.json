@@ -1,0 +1,15 @@
+{
+  "appId": "fr.mescomptes.app",
+  "appName": "MesComptes",
+  "webDir": "www",
+  "backgroundColor": "#141A33",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#141A33"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
