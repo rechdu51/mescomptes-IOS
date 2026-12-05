@@ -98,6 +98,8 @@
     setTimeout(reparerHauteur, 500);
     addEventListener('orientationchange', () => setTimeout(() => { hMax = Math.max(innerHeight, hEcran()); reparerHauteur(); }, 400));
   }
+  const hNav = () => { const n = document.getElementById('nav'); if (n) document.body.style.setProperty('--h-nav', n.offsetHeight + 'px'); };
+  hNav(); addEventListener('resize', hNav); setTimeout(hNav, 800);
   margeHaut(); addEventListener('resize', margeHaut); addEventListener('orientationchange', () => setTimeout(margeHaut, 300));
   function blocMargeHaut() {
     const ap = document.getElementById('mc-th-app'); if (!ap || document.getElementById('mc-marge')) return;

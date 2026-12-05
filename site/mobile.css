@@ -416,14 +416,14 @@ html .cr-detail .pied-carte .etiq{align-self:flex-start}
 #mc-config .mcc-info{background:rgba(92,200,215,.14);border:1px solid rgba(92,200,215,.45);color:#CFF3F8;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
 #mc-config .mcc-info[hidden]{display:none}
 /* Plein écran iPhone (appli ajoutée à l'écran d'accueil) : rien de noir sous l'appli, onglets collés en bas */
-html{background:var(--papier,#141A33)}
-html #app,html[data-nav] #app{position:fixed!important;inset:0!important;height:auto!important}
-html #main{height:auto!important;min-height:0;flex:1}
-html #nav{left:0!important;right:0!important;bottom:0!important;border-radius:20px 20px 0 0!important;border-width:1px 0 0!important;padding:6px 4px calc(6px + env(safe-area-inset-bottom))!important;box-shadow:0 -6px 24px rgba(0,0,0,.25)!important}
-html #vue{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
-#mc-plus{bottom:calc(84px + env(safe-area-inset-bottom))!important}
-html #toasts{bottom:calc(84px + env(safe-area-inset-bottom))!important}
-
-/* Appli installée (écran d'accueil) : l'appli occupe toute la fenêtre ; voir reparerHauteur() dans mobile-apres.js */
-html.mc-appli,html.mc-appli body{height:100%!important;overflow:hidden}
-html.mc-appli #app{position:fixed!important;inset:0!important;height:auto!important}
+/* Barre d'onglets intégrée en bas : pied de page dans la mise en page (plus de position fixe, qu'iOS place mal en appli installée) */
+html{--bas:max(env(safe-area-inset-bottom,0px),10px);background:var(--surface,#1b2033)}
+html,body{height:100%!important;margin:0;overflow:hidden!important}
+@media (display-mode: standalone){html,body{height:100vh!important}}
+html.mc-appli,html.mc-appli body{height:100vh!important}
+html #app,html[data-nav] #app{position:relative!important;inset:auto!important;height:100%!important;display:flex!important;flex-direction:column!important}
+html #main{order:0;flex:1 1 auto!important;min-height:0!important;height:auto!important}
+html #nav{order:1;flex:none!important;position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;width:auto!important;margin:0!important;border-radius:0!important;border:0!important;border-top:1px solid var(--ligne)!important;box-shadow:none!important;padding:6px 6px var(--bas)!important}
+html #vue{padding-bottom:96px!important}
+#mc-plus{bottom:calc(var(--h-nav,64px) + 16px)!important}
+html #toasts{bottom:calc(var(--h-nav,64px) + 16px)!important}
