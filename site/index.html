@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr" data-theme="nuit">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141A33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MesComptes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<title>MesComptes</title>
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem("mc-theme")||"encre",au=localStorage.getItem("mc-auto");if(au){var pp=au.split("|"),hh=new Date().getHours();t=hh>=8&&hh<20?pp[0]:pp[1]}if(["encre","encre-clair","nuit","clair","verre","verre-clair","verre-ardoise","verre-brume","verre-contraste","verre-creme","synthwave"].indexOf(t)>=0)document.documentElement.dataset.theme=t;var r=document.documentElement;r.dataset.nav="replie";var fo=localStorage.getItem("mc-fond"),vr=localStorage.getItem("mc-verre"),fv=localStorage.getItem("mc-fond-v");if(fo)r.dataset.fond=fo;if(vr)r.dataset.verre=vr;if(fv)r.style.setProperty("--fond-photo","url(\"api/fond?v="+fv+"\")");if(!matchMedia("(prefers-reduced-motion: reduce)").matches){r.classList.add("demarrage");r.classList.add("lancement")}}catch(e){}</script>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+<div id="app">
+  <nav id="nav" aria-label="Rubriques"></nav>
+  <div id="main">
+    <header id="regle"></header>
+    <main id="vue" tabindex="-1"></main>
+  </div>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toasts" aria-live="polite"></div>
+<div id="tip" role="tooltip" hidden></div>
+<div id="arret" hidden><div><h2>L'application est arrêtée</h2><p>Rechargez la page pour continuer. Vos données sont enregistrées.</p></div></div>
+<input type="file" id="fichier" hidden>
+<script src="mobile.js"></script>
+<script src="calc.js"></script>
+<script src="deco.js"></script>
+<script src="releve.js"></script>
+<script src="app.js"></script>
+<script src="mobile-apres.js"></script>
+</body>
+</html>
