@@ -7,6 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:   # permet aussi de lancer à la main (onglet Actions > Run workflow)
 
+permissions:
+  contents: write      # pour publier le .ipa dans « Releases » (téléchargeable directement depuis l'iPhone)
+
 jobs:
   ios:
     runs-on: macos-latest
@@ -115,3 +118,12 @@ jobs:
           path: MesComptes.ipa
           if-no-files-found: error
           retention-days: 30
+
+      - name: Mettre MesComptes.ipa dans « Releases » (lien direct pour l'iPhone)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: MesComptes ${{ github.run_number }}
+          body: Téléchargez MesComptes.ipa sur l'iPhone, puis ouvrez-le avec SideStore (ou AltStore).
+          files: MesComptes.ipa
+          make_latest: true
