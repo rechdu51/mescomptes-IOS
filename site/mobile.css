@@ -425,5 +425,8 @@ html #app,html[data-nav] #app{position:relative!important;inset:auto!important;h
 html #main{order:0;flex:1 1 auto!important;min-height:0!important;height:auto!important}
 html #nav{order:1;flex:none!important;position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;width:auto!important;margin:0!important;border-radius:0!important;border:0!important;border-top:1px solid var(--ligne)!important;box-shadow:none!important;padding:6px 6px var(--bas)!important}
 html #vue{padding-bottom:96px!important}
-#mc-plus{bottom:calc(var(--h-nav,64px) + 16px)!important}
-html #toasts{bottom:calc(var(--h-nav,64px) + 16px)!important}
+/* Bouton + et messages : placés dans le même repère que la barre (pas en position fixe), juste au-dessus d'elle */
+html body{position:relative!important}
+#mc-plus{position:absolute!important;bottom:calc(var(--au-dessus-nav,80px) + 14px)!important}
+html #toasts{position:absolute!important;bottom:calc(var(--au-dessus-nav,80px) + 14px)!important}
+html .fe-dates{flex-wrap:wrap;gap:6px 5px}html .fe-dates>.faible{flex-basis:100%;font-size:14px}html .fe-j{flex:1 1 auto;padding:0 8px;white-space:nowrap}

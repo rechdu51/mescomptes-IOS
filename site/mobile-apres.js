@@ -98,8 +98,13 @@
     setTimeout(reparerHauteur, 500);
     addEventListener('orientationchange', () => setTimeout(() => { hMax = Math.max(innerHeight, hEcran()); reparerHauteur(); }, 400));
   }
-  const hNav = () => { const n = document.getElementById('nav'); if (n) document.body.style.setProperty('--h-nav', n.offsetHeight + 'px'); };
-  hNav(); addEventListener('resize', hNav); setTimeout(hNav, 800);
+  // Distance entre le haut de la barre d'onglets et le bas de la page : le bouton + et les messages se posent au-dessus
+  const stNav = document.createElement('style'); stNav.id = 'mc-nav-h'; document.head.appendChild(stNav);
+  const hNav = () => { const n = document.getElementById('nav'); if (!n) return;
+    const h = Math.round(document.body.getBoundingClientRect().bottom - n.getBoundingClientRect().top);
+    if (h > 0) stNav.textContent = `body{--au-dessus-nav:${h}px}`; };
+  hNav(); addEventListener('resize', hNav); setTimeout(hNav, 300); setTimeout(hNav, 1500);
+  if (window.ResizeObserver) { const n = document.getElementById('nav'); if (n) new ResizeObserver(hNav).observe(n); new ResizeObserver(hNav).observe(document.body); }
   margeHaut(); addEventListener('resize', margeHaut); addEventListener('orientationchange', () => setTimeout(margeHaut, 300));
   function blocMargeHaut() {
     const ap = document.getElementById('mc-th-app'); if (!ap || document.getElementById('mc-marge')) return;
@@ -300,7 +305,7 @@
   let prevu = 0;
   replier();
   replier();
-  new MutationObserver(() => { cancelAnimationFrame(prevu); prevu = requestAnimationFrame(() => { replier(); if (S.vue === 'parametres') { blocThemeAppareil(); blocMargeHaut(); } defilerMois(); plus.hidden = S.vue === 'parametres'; }); }).observe(vue, { childList: true, subtree: true });
+  new MutationObserver(() => { cancelAnimationFrame(prevu); prevu = requestAnimationFrame(() => { replier(); if (S.vue === 'parametres') { blocThemeAppareil(); blocMargeHaut(); } defilerMois(); plus.hidden = !['synthese', 'operations'].includes(S.vue); }); }).observe(vue, { childList: true, subtree: true });
 })();
 
 // ---------- Menu « ⋯ » d'une opération : modifier, dupliquer, supprimer (supprimer à l'écart, bien visible) ----------
