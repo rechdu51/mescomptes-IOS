@@ -81,8 +81,7 @@
   const appliInstallee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   document.documentElement.classList.toggle('mc-appli', appliInstallee);
   if (appliInstallee) {
-    const hEcran = () => innerHeight >= innerWidth ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
-    let hMax = Math.max(innerHeight, hEcran()); // installée, l'appli doit couvrir tout l'écran
+    let hMax = innerHeight; // plus grande hauteur réellement vue (sans clavier)
     const reparerHauteur = () => {
       if (innerHeight >= hMax - 4) { hMax = Math.max(hMax, innerHeight); return; }
       const app = document.getElementById('app'), vue = document.getElementById('vue'); if (!app) return;
@@ -95,8 +94,7 @@
     document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { setTimeout(reparerHauteur, 140); setTimeout(reparerHauteur, 600); } });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(reparerHauteur, 300); });
     addEventListener('pageshow', () => setTimeout(reparerHauteur, 300));
-    setTimeout(reparerHauteur, 500);
-    addEventListener('orientationchange', () => setTimeout(() => { hMax = Math.max(innerHeight, hEcran()); reparerHauteur(); }, 400));
+    addEventListener('orientationchange', () => setTimeout(() => { hMax = innerHeight; }, 400));
   }
   // Distance entre le haut de la barre d'onglets et le bas de la page : le bouton + et les messages se posent au-dessus
   const stNav = document.createElement('style'); stNav.id = 'mc-nav-h'; document.head.appendChild(stNav);
