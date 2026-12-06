@@ -1349,6 +1349,7 @@ function rendreOps() {
     : `<div class="vide">Aucune opération ${f.q || f.type || f.cat ? 'ne correspond à cette recherche' : 'saisie'}${f.cat ? ' dans « ' + esc(f.cat) + ' »' : ''} ${fm ? 'en ' + MOIS[fm - 1] : ''} ${fa || ''}.${fm && (f.q || f.type || f.cat) ? ' <button class="btn petit" data-act="filtreMois" data-m="0" data-a="' + fa + '">Chercher dans tous les mois</button>' : ''}</div>`;
   if (tg) { const T = tousTags().find(t => Calc.cle(t.nom) === tg), tot = L.reduce((t, x) => t + signe(x.o) * num(x.o.montant), 0);
     $('#ops').insertAdjacentHTML('afterbegin', `<div class="bandeau-tag"><div><b>#${esc(T ? T.nom : f.tag)}</b><span>${pl(L.length, 'opération')}, tous mois confondus : <b class="num">${tot < 0 ? '−' : tot > 0 ? '+' : ''}${eur(Math.abs(tot))}</b></span></div><button class="btn petit" data-act="voirTag" data-t="">Retirer le filtre</button></div>`); }
+  else if (q && L.length) $('#ops').insertAdjacentHTML('afterbegin', `<div class="bandeau-tag"><div><b>Recherche « ${esc(f.q.trim())} »</b><span>${pl(L.length, 'opération')}${fm ? ' en ' + MOIS[fm - 1].toLowerCase() + ' ' + (fa || '') : fa ? ' en ' + fa : ', tous mois confondus'} : <b class="num">${total < 0 ? '−' : total > 0 ? '+' : ''}${eur(Math.abs(total))}</b></span></div><button class="btn petit" data-act="effacerRecherche">Effacer</button></div>`);
   if (C.cascade) { C.cascade = false; if (!calme()) [...document.querySelectorAll('#ops tbody tr')].slice(0, 14).forEach((tr, k) => { tr.style.setProperty('--k', k); tr.classList.add('cascade'); }); }
   if (C.deplie) { const p = [...document.querySelectorAll('#ops tr.paquet')].find(t => t.dataset.kg === C.deplie); C.deplie = null; let tr = p && p.nextElementSibling, k = 0;
     if (!calme()) while (tr && tr.classList.contains('membre')) { tr.style.setProperty('--k', k++); tr.classList.add('deplie'); tr = tr.nextElementSibling; } }
@@ -2352,6 +2353,7 @@ const ACT = {
       { ok: 'Déplacer ici', texte: `Vos comptes seront copiés dans :\n${r.chemin}\n\nMesComptes les utilisera ensuite à cet endroit. L’ancien fichier reste en place, comme copie de secours.` });
   },
   exportJSON: () => telecharger(`MesComptes-sauvegarde-${AUJ}.json`, JSON.stringify(S.data, null, 1), 'application/json'),
+  effacerRecherche: () => { S.filtre.q = ''; rendre(); },
   voirTag: e => { const t = e.t || ''; S.vue = 'operations'; S.filtre = Object.assign(S.filtre, { tag: t, q: '', type: '', cat: '', doublons: false }); rendre(); if (t) { const o = $('#ops'); if (o) o.scrollIntoView({ block: 'start', behavior: calme() ? 'auto' : 'smooth' }); } },
   exportCSV: () => { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const l = [['Mois', 'Année', 'Date', 'Type', 'Catégorie', 'Libellé', 'Montant', 'Compte d’épargne', 'Note', 'Étiquettes'].map(q).join(';')].concat(S.data.ops.map(o => [o.mois >= 1 ? MOIS[o.mois - 1] : '', o.annee || '', dfr(o.date), o.type, o.cat, o.lib, String(num(o.montant)).replace('.', ','), o.compte, o.note || '', (o.tags || []).join(', ')].map(q).join(';')));

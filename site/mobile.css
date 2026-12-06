@@ -451,3 +451,4 @@ html #synchro-alerte>*:first-child{flex:1 1 100%!important}
 .fe-plus[open]{display:flex;flex-direction:column;gap:10px}
 html .liste-tags{grid-template-columns:1fr}
 html .bandeau-tag{flex-wrap:wrap}
+html #ops tfoot tr>td:not(:empty){display:block!important}
