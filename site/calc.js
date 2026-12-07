@@ -143,7 +143,12 @@ const Calc = (function () {
       R.credits = somme(x => x.credit && x.rec < 0) + recCred + echDues;
       R.sorties = R.depRec + R.depPonct + R.credits;
       const echAv = new Set(R.echCredits.filter(e => e.avenir).map(e => cle(e.nom))); // « à venir » d'une échéance de crédit : déjà comptée dans les crédits
-      const av = L.filter(x => x.o.type === 'À venir' && !ctx.recIdx.has(ctx.k(x.o.lib)) && !echAv.has(cle(x.o.lib)));
+      // Un « à venir » au nom d'une récurrente n'est écarté que s'il tient lieu de cette récurrente ce mois-ci
+      // (récurrente active, prévue et pas encore payée) ; sinon (récurrente désactivée, ou déjà payée ce mois) il compte normalement,
+      // y compris dans le budget de sa catégorie.
+      const tientLieuRec = x => { const ri = ctx.recIdx.get(ctx.k(x.o.lib)); if (ri == null) return false; const g = gRec[ri];
+        return ctx.strict || (g.prevu[k] > 0.005 && !g.saisi[k]) || g.force[k]; };
+      const av = L.filter(x => x.o.type === 'À venir' && !tientLieuRec(x) && !echAv.has(cle(x.o.lib)));
       const avSet = new Set(av);
       R.aVenir = av.reduce((s, x) => s + num(x.o.montant), 0);
       R.epargne = somme(x => x.o.type === 'Épargne' && x.rec < 0) - somme(x => x.o.type === 'Retrait épargne')
@@ -188,11 +193,12 @@ const Calc = (function () {
       R.totalDep = R.cats.reduce((s, c) => s + c.total, 0) + R.sansCat.total;
       R.cats.concat([R.sansCat]).forEach(c => {
         c.pct = R.totalDep ? c.total / R.totalDep : null;
-        c.resteBudget = c.budget == null ? null : c.budget - c.total;
-        c.conso = c.budget ? c.total / c.budget : null;
+        const engage = c.total + (ctx.strict ? 0 : (c.aVenir || 0)); // les « à venir » de la catégorie sont déjà pris sur son budget
+        c.resteBudget = c.budget == null ? null : c.budget - engage;
+        c.conso = c.budget ? engage / c.budget : null;
       });
       R.budgetTotal = R.cats.reduce((s, c) => s + num(c.budget), 0);
-      R.budgetUtilise = R.cats.reduce((s, c) => s + (c.budget > 0 ? c.total : 0), 0);
+      R.budgetUtilise = R.cats.reduce((s, c) => s + (c.budget > 0 ? c.total + (ctx.strict ? 0 : c.aVenir || 0) : 0), 0);
       R.depassements = R.cats.filter(c => c.resteBudget != null && c.resteBudget < -0.005).length;
       R.budgetsRestants = R.cats.reduce((s, c) => s + c.reserve, 0);
       R.reste = R.revenus - R.sorties - R.epargne - R.aVenir - R.budgetsRestants;   // Synthèse (mois affiché)
