@@ -27,7 +27,11 @@ const dfr = d => d ? d.split('-').reverse().join('/') : '';
 const COURTS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 const court = m => COURTS[m - 1];
 const lireNombre = s => { s = String(s == null ? '' : s).replace(/\s| |€/g, '').replace(',', '.'); if (s === '') return null; const v = Number(s); return isFinite(v) ? v : NaN; };
-const nid = p => p + (S.data.seq = (S.data.seq || 0) + 1);
+const nid = p => { const pris = idsPris(S.data); let id; do { id = p + (S.data.seq = (S.data.seq || 0) + 1); } while (pris.has(id)); return id; };
+// Tous les numéros déjà utilisés (opérations, récurrentes, crédits, comptes…)
+function idsPris(d) { const s = new Set(); for (const k of ['ops', 'recs', 'revs', 'credits', 'releves', 'comptes', 'objectifs']) (d && Array.isArray(d[k]) ? d[k] : []).forEach(x => { if (x && x.id) s.add(x.id); }); return s; }
+// Plus grand numéro utilisé : le compteur ne doit jamais repartir en dessous
+function plusGrandId(d) { let m = 0; idsPris(d).forEach(id => { const n = Number(String(id).replace(/^\D+/, '')); if (Number.isFinite(n) && n > m) m = n; }); return m; }
 const neuve = o => { const a = o.lib && S.data && S.data.alias && S.data.alias[Calc.cle(o.lib)]; if (a) o.lib = a; return Object.assign(o, { cree: Date.now() }); }; // cree : suivi du solde ; alias : libellés regroupés
 const ICO = {
   modifier: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5z"/></svg>',
@@ -66,7 +70,9 @@ function enregistrer() {
 function fusionner(distant) {
   let base; try { base = JSON.parse(C.base || '{}'); } catch (e) { base = {}; }
   const avant = new Set((base.ops || []).map(o => o.id)), ici = new Set((distant.ops || []).map(o => o.id));
-  const nouvelles = (S.data.ops || []).filter(o => o.id && !avant.has(o.id) && !ici.has(o.id));
+  const memeOp = (a, b) => a && b && a.cree === b.cree && a.lib === b.lib && num(a.montant) === num(b.montant);
+  const parId = new Map((distant.ops || []).map(o => [o.id, o]));
+  const nouvelles = (S.data.ops || []).filter(o => o.id && !avant.has(o.id) && !(ici.has(o.id) && memeOp(parId.get(o.id), o)));
   distant.ops = (distant.ops || []).concat(nouvelles);
   return nouvelles.length;
 }
@@ -106,8 +112,8 @@ async function synchroniser(conflit) {
     const distant = r.data, perdu = modifsLocalesPerdues(), copie = perdu ? JSON.stringify(S.data) : null;
     let ancienne = new Set(); try { ancienne = new Set((JSON.parse(C.base || '{}').ops || []).map(o => o.id)); } catch (e) {}
     const ajouts = perdu ? (distant.ops || []).filter(o => !ancienne.has(o.id)) : null; // créées sur l'autre appareil
-    const n = fusionner(distant), vue = S.vue, an = S.an, mois = S.mois;
-    S.data = normaliser(distant); S.stamp = r.stamp; C.base = JSON.stringify(r.data);
+    const n = fusionner(distant), vue = S.vue, an = S.an, mois = S.mois, seqIci = S.data.seq || 0;
+    distant.seq = Math.max(distant.seq || 0, seqIci); S.data = normaliser(distant); S.stamp = r.stamp; C.base = JSON.stringify(r.data);
     S.vue = vue; S.an = an; S.mois = mois; C.histo = []; C.refaire = [];
     rendre();
     if (n) { enregistrer(); toast(`Synchronisé depuis un autre appareil. ${pl(n, 'saisie gardée', 'saisies gardées')}.`); }
@@ -2091,7 +2097,10 @@ function remplacerDonnees(d, source) {
 function normaliser(d) {
   for (const k of ['categories', 'ops', 'recs', 'revs', 'credits', 'releves', 'comptes', 'objectifs']) if (!Array.isArray(d[k])) d[k] = [];
   d.recs.concat(d.revs).forEach(r => { if (!r.forces) r.forces = {}; });
-  d.version = 1; d.seq = d.seq || 1000;
+  d.version = 1; d.seq = Math.max(d.seq || 1000, plusGrandId(d));
+  // Réparation : deux éléments avec le même numéro (saisies sur deux appareils) ; le second reçoit un numéro neuf
+  for (const k of ['ops', 'recs', 'revs', 'credits', 'releves', 'comptes', 'objectifs']) { const vus = new Set();
+    d[k].forEach(x => { if (!x || !x.id) return; if (vus.has(x.id)) { const p = String(x.id).replace(/\d+$/, '') || 'o'; x.id = p + (d.seq += 1); } vus.add(x.id); }); }
   return d;
 }
 function animerSortie(fn) { // la ligne ou la carte cliquée se replie et glisse à gauche, puis la suppression a lieu

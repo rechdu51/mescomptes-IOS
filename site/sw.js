@@ -1,5 +1,5 @@
 /* MesComptes — fonctionne hors ligne : les fichiers de l'appli sont gardés en cache (réseau d'abord). */
-const CACHE = 'mc-appli-1796666566';
+const CACHE = 'mc-appli-1796890065';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
