@@ -2078,3 +2078,10 @@ td.num.pos .etiq,.etiq.ok{white-space:nowrap}
 .ligne-tag{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:var(--r-interieur,12px);border:1px solid var(--ligne);background:transparent;color:var(--texte);font:inherit;text-align:left;cursor:pointer}
 .ligne-tag:hover{background:var(--ligne-2)}
 .ligne-tag span{display:flex;flex-direction:column;gap:2px;min-width:0}.ligne-tag small{font-size:12px}
+
+/* Saisie PC : note et étiquettes, repliées sous le formulaire */
+.saisie .s-plus{grid-column:1 / -1}
+.saisie .s-plus>summary{cursor:pointer;font-size:12.5px;color:var(--texte-2);width:max-content;padding:2px 0}
+.saisie .s-plus>summary:hover{color:var(--texte)}
+.saisie .s-plus-champs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+@media (max-width:700px){.saisie .s-plus-champs{grid-template-columns:minmax(0,1fr)}}

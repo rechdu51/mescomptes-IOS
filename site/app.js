@@ -1257,6 +1257,10 @@ RENDUS.operations = () => {
       <button class="btn fort">Ajouter</button>
       ${CCS().length ? `<label class="compte" id="s_cc_l">Compte${sel('s_cc', optsCC(), C.dernierCC || 'principal')}</label><label class="compte" id="s_vers_l" hidden>Vers le compte${sel('s_vers', optsCC(), CCS()[0] ? CCS()[0].id : '')}</label>` : ''}
       <label class="compte" id="s_compte_l" hidden>Compte d’épargne${sel('s_compte', [['', '— compte —']].concat(S.data.comptes.map(c => [c.nom, c.nom])), S.data.comptes.length === 1 ? S.data.comptes[0].nom : '')}</label>
+      <details class="s-plus"><summary>Note ou étiquette</summary><div class="s-plus-champs">
+        <label>Note<input type="text" id="s_note" maxlength="200" placeholder="ex. cadeau anniversaire de Léa"></label>
+        <label>Étiquettes<input type="text" id="s_tags" list="s_tagsl" placeholder="ex. Noël 2026, vacances 2027"><datalist id="s_tagsl">${tousTags().map(t => `<option value="${esc(t.nom)}">`).join('')}</datalist></label>
+      </div></details>
     </form>
     <div class="indice" id="s_indice"></div>
     ${jaugeHTML('s_budget')}
@@ -1434,6 +1438,7 @@ function liaisonSaisie() {
     const date = $('#s_date').value;
     const o = { id: nid('o'), mois: S.mois, annee: S.an, date, type: type.value, cat: cat.value, lib: lib.value.trim(), montant: m, compte: $('#s_compte_l').hidden ? '' : $('#s_compte').value, ...(($('#s_cc') && $('#s_cc').value !== 'principal') ? { cc: $('#s_cc').value } : {}), ...(($('#s_vers_l') && !$('#s_vers_l').hidden && $('#s_vers').value !== ($('#s_cc') ? $('#s_cc').value : 'principal')) ? { vers: $('#s_vers').value } : {}), remplace: '' };
     if (date) { const p = Calc.pd(date); o.mois = p.m; o.annee = p.y; }
+    { const n = $('#s_note') ? $('#s_note').value.trim() : '', tg = $('#s_tags') ? lireTags($('#s_tags').value) : undefined; if (n) o.note = n; if (tg) o.tags = tg; }
     const cl = Calc.cle(o.lib), ir = (o.type === 'Dépense' || o.type === 'Épargne') ? C.ctx.recIdx.get(cl) : null, iv = o.type === 'Revenu' ? C.ctx.revIdx.get(cl) : null;
     const msg = ir != null ? `Reconnu : « ${S.data.recs[ir].lib} » marqué payé pour ${MOIS[o.mois - 1]} ${o.annee}` : iv != null ? `Reconnu : « ${S.data.revs[iv].lib} » marqué reçu pour ${MOIS[o.mois - 1]} ${o.annee}` : `Opération ajoutée en ${MOIS[o.mois - 1]} ${o.annee}`;
     C.nouvelle = o.id; jouer('piece'); if ($('#s_cc')) C.dernierCC = $('#s_cc').value;
