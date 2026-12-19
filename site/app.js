@@ -1281,7 +1281,7 @@ function blocTags() {
   const T = tousTags(); if (!T.length) return '';
   const an = q => Math.floor((q - 1) / 12), mo = q => ((q - 1) % 12) + 1;
   const per = x => x.de == null ? '' : x.de === x.a ? MOIS[mo(x.de) - 1].toLowerCase() + ' ' + an(x.de) : `${court(mo(x.de)).toLowerCase()} ${an(x.de)} à ${court(mo(x.a)).toLowerCase()} ${an(x.a)}`;
-  return `<details class="bloc pli-tags"${C.tagsOuv === false ? '' : ' open'}><summary class="titre"><h2>Mes étiquettes</h2><span class="faible">${pl(T.length, 'étiquette')}</span></summary>
+  return `<details class="bloc pli-tags"${S.data.tagsOuvert === false ? '' : ' open'}><summary class="titre"><h2>Mes étiquettes</h2><span class="faible">${pl(T.length, 'étiquette')}</span></summary>
     <div class="liste-tags">${T.map(t => `<button type="button" class="ligne-tag" data-act="voirTag" data-t="${esc(t.nom)}"><span><b>#${esc(t.nom)}</b><small class="faible">${pl(t.n, 'opération')}${per(t) ? ', ' + per(t) : ''}</small></span><b class="num">${t.total < 0 ? '−' : t.total > 0 ? '+' : ''}${eur(Math.abs(t.total))}</b></button>`).join('')}</div></details>`;
 }
 function annees() { const a = new Set([S.an, Calc.pd(AUJ).y]); C.ctx.ops.forEach(x => { if (x.an) a.add(x.an); }); return [...a].sort(); }
@@ -2064,7 +2064,7 @@ document.addEventListener('toggle', e => { const d = e.target;
   if (d.classList && d.classList.contains('rec-inactives')) { (C.inactOuv = C.inactOuv || {})[d.dataset.g] = d.open; return; }
   if (d.classList && d.classList.contains('cr-detail')) { (C.crOuv = C.crOuv || {})[d.dataset.cid] = d.open; return; }
   if (d.classList && d.classList.contains('cats-det')) { C.catsOuv = d.open; return; }
-  if (d.classList && d.classList.contains('pli-tags')) { C.tagsOuv = d.open; return; }
+  if (d.classList && d.classList.contains('pli-tags')) { if ((S.data.tagsOuvert !== false) !== d.open) { S.data.tagsOuvert = d.open; enregistrer(); } return; } // ouvert ou replié : gardé dans les données (même choix sur tous les appareils)
   if (d.classList && d.classList.contains('pt-pli')) { if (!!S.data.ptOuvert !== d.open) { S.data.ptOuvert = d.open; enregistrer(); } return; }
   if (!d.classList || !d.classList.contains('reg-sec')) return; const k = d.dataset.sec, o = new Set(S.data.regOuvertes || ['donnees']);
   if (d.open === o.has(k)) return; d.open ? o.add(k) : o.delete(k); S.data.regOuvertes = [...o]; enregistrer(); }, true);
