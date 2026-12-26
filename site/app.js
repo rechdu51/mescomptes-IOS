@@ -1740,7 +1740,15 @@ function choisirDatePaiement(ancre, titre, opts) {
     if (r && innerWidth > 600) { p.style.left = Math.max(12, Math.min(innerWidth - l - 12, r.right - l)) + 'px'; p.style.top = (r.bottom + 8 + h > innerHeight - 12 ? Math.max(12, r.top - h - 8) : r.bottom + 8) + 'px'; }
     else p.classList.add('cd-bas'); // téléphone : posé en bas, au-dessus de la barre
     const fermer = v => { if (v != null && champM) { const m = lireNombre(champM.value); if (!(m > 0)) { champM.focus(); champM.select(); return; } opts.montant = Calc.r2(m); opts.garde = !!(garder && !garder.hidden && garder.querySelector('input').checked); } p.remove(); document.removeEventListener('pointerdown', dehors, true); document.removeEventListener('keydown', echap, true); fini(v); };
-    const dehors = e => { if (!p.contains(e.target)) fermer(null); };
+    // Calendrier du système (téléphone surtout) : le toucher qui le referme tombe hors de la fenêtre ; il ne doit pas l'annuler
+    const champD = p.querySelector('.cd-autre input');
+    let vu = 0;
+    const dehors = e => { if (p.contains(e.target)) return; if (document.activeElement === champD || Date.now() - vu < 800) { champD.blur(); return; } fermer(null); };
+    // Une date choisie dans le calendrier valide tout de suite (au clavier : OK ou Entrée, pour ne pas valider une date à moitié tapée)
+    let touche = 0;
+    champD.addEventListener('keydown', () => { touche = Date.now(); });
+    champD.addEventListener('change', () => { vu = Date.now(); if (champD.value && Date.now() - touche > 1500) fermer(champD.value); });
+    champD.addEventListener('blur', () => { vu = Date.now(); });
     const echap = e => { if (e.key === 'Escape') { e.stopPropagation(); fermer(null); } else if (e.key === 'Enter' && !e.defaultPrevented && !(e.target.closest && e.target.closest('input, button, select, textarea, a'))) { e.preventDefault(); e.stopPropagation(); fermer(p.querySelector('[data-d]').dataset.d); } };
     setTimeout(() => { document.addEventListener('pointerdown', dehors, true); document.addEventListener('keydown', echap, true); }, 0);
     p.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) fermer(b.dataset.d); });
