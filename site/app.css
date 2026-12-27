@@ -2090,3 +2090,13 @@ td.num.pos .etiq,.etiq.ok{white-space:nowrap}
 .ba-lib{all:unset;cursor:pointer;margin-top:4px;font-size:12px;font-weight:600;color:var(--accent);width:max-content}
 .ba-lib:hover{text-decoration:underline}
 .ba-lib:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* Opérations comptées mais absentes du relevé bancaire */
+#ops tr.hors-rel td,tr.hors-rel td{background:color-mix(in srgb,var(--rouge) 9%,transparent)}
+#ops tr.hors-rel td:first-child,tr.hors-rel td:first-child{box-shadow:inset 3px 0 0 var(--rouge)}
+.etiq.horsrel{background:color-mix(in srgb,var(--rouge) 16%,transparent);color:var(--rouge-texte,var(--rouge));border-color:color-mix(in srgb,var(--rouge) 45%,transparent);font-weight:600}
+.bandeau-horsrel{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;margin-bottom:14px;border-radius:var(--r-interieur,12px);background:color-mix(in srgb,var(--rouge) 10%,transparent);box-shadow:inset 3px 0 0 var(--rouge)}
+.bandeau-horsrel b{display:block;color:var(--rouge-texte,var(--rouge));font-size:15px}
+.bandeau-horsrel span{display:block;font-size:13px;color:var(--texte-2);margin-top:2px}
+.bandeau-horsrel span b{display:inline;font-size:13px;color:var(--texte)}
+@media (max-width:700px){.bandeau-horsrel{flex-direction:column;align-items:flex-start;gap:10px}}

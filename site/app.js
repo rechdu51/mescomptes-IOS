@@ -420,7 +420,7 @@ function dialogueReleve(R, nom) {
       corr.filter(c => c.ok).forEach(c => { const o = S.data.ops.find(x => x.id === c.d.o.id); if (o) { o.montant = Math.abs(c.d.b.montant); o.banque = c.d.b.date; } });
       ajout.filter(a => a.ok).forEach(a => { const p = Calc.pd(a.b.date);
         S.data.ops.push(neuve({ id: nid('o'), mois: p.m, annee: p.y, date: a.b.date, type: a.b.montant > 0 ? 'Revenu' : 'Dépense', cat: a.cat, lib: a.lib, montant: Math.abs(a.b.montant), compte: '', remplace: '', banque: a.b.date })); });
-      trop.filter(t => t.st === 'passee').forEach(t => { const o = S.data.ops.find(x => x.id === t.o.id); if (o) o.horsReleve = true; });
+      trop.filter(t => t.st === 'passee').forEach(t => { const o = S.data.ops.find(x => x.id === t.o.id); if (o && !o.releveOk) o.horsReleve = true; }); // releveOk : déjà vérifiée par l’utilisateur
       trop.filter(t => t.st === 'attente').forEach(t => { const o = S.data.ops.find(x => x.id === t.o.id); if (o) delete o.horsReleve; });
       const suppr = new Set(trop.filter(t => t.st === 'suppr').map(t => t.o.id)); if (suppr.size) S.data.ops = S.data.ops.filter(o => !suppr.has(o.id));
       if (majSolde && R.solde != null) {
@@ -1312,10 +1312,10 @@ function rendreOps() {
   const f = S.filtre, q = Calc.cle(f.q), fm = f.mois == null ? S.mois : f.mois, fa = f.an == null ? S.an : f.an;
   const perdue = x => x.an == null || !(x.o.mois >= 1);
   const tg = f.tag ? Calc.cle(f.tag) : '';
-  let L = C.ctx.ops.filter(x => (tg ? (x.o.tags || []).some(t => Calc.cle(t) === tg) : (perdue(x) || ((!fm || x.o.mois === fm) && (!fa || x.an === fa))))
+  let L = C.ctx.ops.filter(x => (f.horsRel ? !!x.o.horsReleve : tg ? (x.o.tags || []).some(t => Calc.cle(t) === tg) : (perdue(x) || ((!fm || x.o.mois === fm) && (!fa || x.an === fa))))
     && (!f.type || x.o.type === f.type) && (!f.cat || (f.cat === '(sans)' ? !x.o.cat : x.o.cat === f.cat)) && (!q || Calc.cle(x.o.lib).includes(q) || Calc.cle(x.o.cat).includes(q) || Calc.cle(x.o.note).includes(q) || (x.o.tags || []).some(t => Calc.cle(t).includes(q)) || String(x.o.montant).replace('.', ',').includes(f.q.trim())));
   L = L.slice().reverse();
-  const plusieurs = !fm || !fa || !!tg; // plusieurs mois affichés : on les sépare
+  const plusieurs = !fm || !fa || !!tg || !!f.horsRel; // plusieurs mois affichés : on les sépare
   if (plusieurs) L.sort((a, b) => ((b.an || 0) * 12 + (b.o.mois || 0)) - ((a.an || 0) * 12 + (a.o.mois || 0)));
   const total = L.reduce((s, x) => s + signe(x.o) * num(x.o.montant), 0);
   // Achats répétés : même mois, même type, même libellé, au moins 3 fois
@@ -1339,6 +1339,7 @@ function rendreOps() {
       if (CCS().length && (o.cc || o.vers)) notes.push(`<span class="etiq cc">${o.type === 'Virement interne' && o.vers ? esc(nomCC(o.cc)) + ' → ' + esc(nomCC(o.vers)) : esc(nomCC(o.cc))}</span>`);
       if (o.banque) notes.push(`<span class="etiq banque" data-tip="Retrouvée sur le relevé bancaire, débitée le ${dfr(o.banque)}.">Banque ${dfr(o.banque).slice(0, 5)}</span>`);
       else if (S.data.releve && !o.horsReleve && o.date && o.date >= S.data.releve.du && o.date <= S.data.releve.au && sgBanque(o) && (!o.cc || o.cc === 'principal')) notes.push('<span class="etiq attente" data-tip="Absente du dernier relevé importé : pas encore débitée par la banque.">Pas encore débitée</span>');
+      if (o.horsReleve) notes.push(`<button type="button" class="etiq horsrel bouton" data-act="horsReleveOk" data-id="${o.id}" data-tip="Comptée ici mais absente du relevé bancaire importé : doublon, montant ou date à vérifier.\nTouchez si c’est normal (espèces, autre banque…) : l’alerte disparaît.">Pas sur le relevé ✕</button>`);
       if (o.auto) notes.push('<span class="etiq" data-tip="Créée automatiquement à la date du prélèvement, au montant prévu.">pointée automatiquement</span>');
       if (x.an == null || !(o.mois >= 1)) notes.push('<span class="etiq ko" data-tip="Mois ou année manquant : cette ligne n’est comptée nulle part.">non comptée</span>');
       if (x.credit) notes.push('<span class="etiq bleu">crédit</span>');
@@ -1348,7 +1349,7 @@ function rendreOps() {
       (o.tags || []).forEach(t => notes.push(`<button type="button" class="etiq tag bouton" data-act="voirTag" data-t="${esc(t)}" data-tip="Voir toutes les opérations « ${esc(t)} » et leur total">#${esc(t)}</button>`));
       if (o.note) notes.push(`<span class="op-note" title="Note">${esc(o.note)}</span>`);
       if (C.doublons.has(o.id)) notes.push(`<button class="etiq att bouton" data-act="pasDoublon" data-id="${o.id}" data-tip="Même mois, même libellé et même montant qu’une autre ligne.\nCliquez si ce n’est pas un doublon : l’alerte disparaît pour ces lignes.">doublon possible ✕</button>`);
-      return groupe + `<tr data-oid="${o.id}" class="${o.type === 'À venir' ? 'avenir' + ((x.an || 0) * 12 + o.mois < Calc.pd(AUJ).y * 12 + Calc.pd(AUJ).m ? ' retard' : '') : ''}${G2 && G2.length >= 3 ? ' membre' : ''}"><td class="doux">${o.date ? dfr(o.date) : (o.mois >= 1 ? MOIS[o.mois - 1] + ' ' + (x.an || '') : '—')}</td><td>${typeOp(o.type)}</td><td>${Deco.cat(o.cat)}</td><td class="nom">${(catM => o.lib ? `<button type="button" class="lien-lib" data-act="historique" data-l="${esc(o.lib)}" title="Voir l’historique de « ${esc(o.lib)} »">${esc(o.lib)}${catM}</button>` : catM)(MOB() && o.cat ? `<small class="op-cat">${esc(o.cat)}</small>` : '')}</td><td>${notes.join(' ')}</td>
+      return groupe + `<tr data-oid="${o.id}" class="${o.type === 'À venir' ? 'avenir' + ((x.an || 0) * 12 + o.mois < Calc.pd(AUJ).y * 12 + Calc.pd(AUJ).m ? ' retard' : '') : ''}${G2 && G2.length >= 3 ? ' membre' : ''}${o.horsReleve ? ' hors-rel' : ''}"><td class="doux">${o.date ? dfr(o.date) : (o.mois >= 1 ? MOIS[o.mois - 1] + ' ' + (x.an || '') : '—')}</td><td>${typeOp(o.type)}</td><td>${Deco.cat(o.cat)}</td><td class="nom">${(catM => o.lib ? `<button type="button" class="lien-lib" data-act="historique" data-l="${esc(o.lib)}" title="Voir l’historique de « ${esc(o.lib)} »">${esc(o.lib)}${catM}</button>` : catM)(MOB() && o.cat ? `<small class="op-cat">${esc(o.cat)}</small>` : '')}</td><td>${notes.join(' ')}</td>
       <td class="num ${sg > 0 ? 'pos' : ''}">${sg > 0 ? '+' : sg < 0 ? '−' : ''}${fNb.format(num(o.montant))} €</td>
       <td class="actions">${o.type === 'À venir' ? `<button class="btn petit" data-act="opPaye" data-id="${o.id}" title="Passer en dépense payée, à la date choisie">Payé</button> ` : ''}${MOB() ? `<button class="ico" data-act="opMenu" data-id="${o.id}" title="Modifier, dupliquer, supprimer" aria-label="Actions de cette opération" aria-haspopup="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>` : ico('opModifier', 'modifier', 'Modifier', `data-id="${o.id}"`) + ico('opCopier', 'copier', 'Dupliquer dans le mois affiché', `data-id="${o.id}"`) + ico('opSupprimer', 'supprimer', 'Supprimer', `data-id="${o.id}"`)}</td></tr>`; }).join('')}
     </tbody><tfoot><tr><td colspan="5">${pl(L.length, 'opération')}, solde des lignes affichées</td><td class="num ${total < 0 ? 'neg' : 'pos'}">${eur(total)}</td><td></td></tr></tfoot></table></div>`
@@ -1360,6 +1361,10 @@ function rendreOps() {
   if (tg) { const T = tousTags().find(t => Calc.cle(t.nom) === tg), tot = L.reduce((t, x) => t + signe(x.o) * num(x.o.montant), 0);
     $('#ops').insertAdjacentHTML('afterbegin', `<div class="bandeau-tag"><div><b>#${esc(T ? T.nom : f.tag)}</b><span>${pl(L.length, 'opération')}, tous mois confondus : <b class="num">${tot < 0 ? '−' : tot > 0 ? '+' : ''}${eur(Math.abs(tot))}</b></span></div><button class="btn petit" data-act="voirTag" data-t="">Retirer le filtre</button></div>`); }
   else if (q && L.length) $('#ops').insertAdjacentHTML('afterbegin', `<div class="bandeau-tag"><div><b>Recherche « ${esc(f.q.trim())} »</b><span>${pl(L.length, 'opération')}${fm ? ' en ' + MOIS[fm - 1].toLowerCase() + ' ' + (fa || '') : fa ? ' en ' + fa : ', tous mois confondus'} : <b class="num">${total < 0 ? '−' : total > 0 ? '+' : ''}${eur(Math.abs(total))}</b></span></div><button class="btn petit" data-act="effacerRecherche">Effacer</button></div>`);
+  // Opérations comptées ici mais absentes du relevé bancaire importé : bien visibles, avec un filtre pour les revoir
+  { const HR = C.ctx.ops.filter(x => x.o.horsReleve), totHR = HR.reduce((t, x) => t + signe(x.o) * num(x.o.montant), 0), mtHR = `<b class="num">${totHR < 0 ? '−' : totHR > 0 ? '+' : ''}${eur(Math.abs(totHR))}</b>`;
+    if (f.horsRel) $('#ops').insertAdjacentHTML('afterbegin', `<div class="bandeau-horsrel"><div><b>${HR.length ? pl(HR.length, 'opération comptée mais absente du relevé', 'opérations comptées mais absentes du relevé') : 'Plus rien à vérifier'}</b><span>${HR.length ? `Tous mois confondus : ${mtHR}. Supprimez une ligne en trop (doublon), corrigez son montant, ou touchez « Pas sur le relevé ✕ » si c’est normal (espèces, autre banque…).` : 'Toutes les lignes signalées ont été vérifiées.'}</span></div><button class="btn petit" data-act="voirHorsReleve" data-off="1">Retirer le filtre</button></div>`);
+    else if (HR.length && !tg) $('#ops').insertAdjacentHTML('afterbegin', `<div class="bandeau-horsrel"><div><b>${pl(HR.length, 'opération comptée mais pas sur le relevé', 'opérations comptées mais pas sur le relevé')}</b><span>Elles comptent dans vos calculs (${mtHR}) alors que la banque ne les a pas débitées : doublon, montant ou date à vérifier.</span></div><button class="btn petit" data-act="voirHorsReleve">Les voir</button></div>`); }
   if (C.cascade) { C.cascade = false; if (!calme()) [...document.querySelectorAll('#ops tbody tr')].slice(0, 14).forEach((tr, k) => { tr.style.setProperty('--k', k); tr.classList.add('cascade'); }); }
   if (C.deplie) { const p = [...document.querySelectorAll('#ops tr.paquet')].find(t => t.dataset.kg === C.deplie); C.deplie = null; let tr = p && p.nextElementSibling, k = 0;
     if (!calme()) while (tr && tr.classList.contains('membre')) { tr.style.setProperty('--k', k++); tr.classList.add('deplie'); tr = tr.nextElementSibling; } }
@@ -2150,6 +2155,8 @@ function animerSortie(fn) { // la ligne ou la carte cliquée se replie et glisse
 }
 const supprimerDe = (liste, i, nom) => (jouer('suppr'), animerSortie(() => modifier(`« ${nom} » supprimé`, () => liste.splice(i, 1), { compte: 5 })));
 const ACT = {
+  voirHorsReleve: e => { S.vue = 'operations'; S.filtre = Object.assign(S.filtre, { horsRel: !e.off, tag: '', q: '', doublons: false }); C.cascade = true; rendre(); const o = $('#ops'); if (o && !e.off) o.scrollIntoView({ block: 'start', behavior: calme() ? 'auto' : 'smooth' }); },
+  horsReleveOk: e => { const o = S.data.ops.find(x => x.id === e.id); if (!o) return; modifier(`« ${o.lib || o.type} » gardée : elle n’est plus signalée`, () => { delete o.horsReleve; o.releveOk = true; }); },
   // Budgets : rendre le reste au compte avant la fin du mois (ou le remettre de côté) — pour le mois affiché
   budgetLiberer: e => { const cle = `${S.an}-${String(S.mois).padStart(2, '0')}`, M = C.M, n = s => String(s || '').trim().toLowerCase();
     const cats = e.cat === '*' ? M.cats.filter(c => c.budget > 0 && !c.libere && c.dispo > 0.005) : M.cats.filter(c => n(c.nom) === n(e.cat)); if (!cats.length) return;
