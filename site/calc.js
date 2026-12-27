@@ -176,6 +176,7 @@ const Calc = (function () {
       R.echCredits.forEach(e => { if (e.payee) return; const cr = (d.credits || []).find(x => x.id === e.id);
         const ce = (catsCred.find(c => (cr && cr.genre === 'Immobilier' ? /immo/i : /conso/i).test(c.nom)) || catsCred[0]); if (!ce) return;
         echParCat.set(norm(ce.nom), (echParCat.get(norm(ce.nom)) || 0) + e.v); });
+      const liberes = new Set(((d.budgetsLiberes || {})[an + '-' + String(m).padStart(2, '0')] || []).map(norm));
       R.cats = d.categories.map(c => {
         const rec = estEpargne(c.nom) ? 0 : d.recs.reduce((s, r, i) => s + (norm(r.cat) === norm(c.nom) ? gRec[i].v[k] : 0), 0);
         const ponct = somme(x => x.o.type === 'Dépense' && norm(x.o.cat) === norm(c.nom) && x.rec < 0) + (echParCat.get(norm(c.nom)) || 0)
@@ -184,8 +185,10 @@ const Calc = (function () {
         const aVenir = somme(x => avSet.has(x) && norm(x.o.cat) === norm(c.nom)); // mêmes « à venir » que R.aVenir : ceux d'une récurrente ou d'une échéance de crédit sont déjà comptés
         const total = rec + ponct;
         // Budget restant : réservé dans le reste à vivre tant que le mois n'est pas terminé
-        const reserve = (budget > 0 && !R.termine) ? Math.max(0, budget - total - aVenir) : 0;
-        return { nom: c.nom, rec, ponct, total, budget, aVenir, dispo: budget > 0 ? budget - total - aVenir : null, reserve };
+        // « Libéré » (choix de l'utilisateur) : ce qui reste du budget retourne au compte avant la fin du mois
+        const libere = budget > 0 && !R.termine && liberes.has(norm(c.nom));
+        const reserve = (budget > 0 && !R.termine && !libere) ? Math.max(0, budget - total - aVenir) : 0;
+        return { nom: c.nom, rec, ponct, total, budget, aVenir, dispo: budget > 0 ? budget - total - aVenir : null, reserve, libere };
       });
       const sRec = R.cats.reduce((s, c) => s + c.rec, 0), sPonct = R.cats.reduce((s, c) => s + c.ponct, 0);
       R.sansCat = { nom: 'Sans catégorie', rec: R.depRec + recCred - sRec, ponct: R.depPonct + R.credits - recCred - sPonct, budget: null }; // les échéances dues sans catégorie crédit restent ici

@@ -1099,12 +1099,12 @@ RENDUS.synthese = () => {
     </div>
   </section>
   <section class="bloc" data-tuile="budgets">
-    <div class="titre"><div><h2>Budgets restants</h2><p>${budgets.length ? (M.termine ? 'Mois terminé.' : '') : ''}</p></div><button class="btn" data-act="vue" data-v="parametres" data-s=".cats-param">Modifier les budgets</button></div>
+    <div class="titre"><div><h2>Budgets restants</h2><p>${budgets.length ? (M.termine ? 'Mois terminé.' : budgets.some(c => c.libere) ? `${pl(budgets.filter(c => c.libere).length, 'budget rendu', 'budgets rendus')} au compte ce mois-ci.` : '') : ''}</p></div>${!M.termine && budgets.filter(c => !c.libere && c.dispo > 0.005).length > 1 ? '<button class="btn" data-act="budgetLiberer" data-cat="*">Tout rendre au compte</button>' : ''}<button class="btn" data-act="vue" data-v="parametres" data-s=".cats-param">Modifier les budgets</button></div>
     ${budgets.length ? `<div class="budgets">${budgets.map(c => { const dep = c.dispo < -0.005, w = Math.min(100, Math.max(0, (c.total + c.aVenir) / c.budget * 100));
       const r = dep ? 0 : Math.max(0, Math.min(1, c.dispo / c.budget)), niveau = dep ? 'ko' : r < 0.2 ? 'bas' : r < 0.5 ? 'moyen' : 'ok';
       return `<div class="budget budget-anneau ${niveau}${dep ? ' depasse' : ''}" role="button" tabindex="0" data-act="vue" data-v="parametres" data-s="tr[data-cat=&quot;${esc(CSS.escape(c.nom))}&quot;]" data-cat="${esc(c.nom)}" data-tip="${esc(c.nom)}\nBudget : ${eur(c.budget)}\nDépensé : ${eur(c.total)}${c.aVenir ? `\nÀ venir : ${eur(c.aVenir)}` : ''}\nReste : ${pct(r)} du budget">
         <span class="ba-anneau"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="ba-rail" cx="24" cy="24" r="20"/><circle class="ba-val" cx="24" cy="24" r="20" pathLength="100" style="--v:${(r * 100).toFixed(1)}"/></svg><span class="ba-ico" style="--c:${(Deco.info(c.nom) || {}).couleur || 'var(--accent)'}">${(Deco.info(c.nom) || {}).dessin || ''}</span></span>
-        <span class="ba-txt"><small>${esc(c.nom)}</small><b class="num ${dep ? 'neg' : ''}">${eur(c.dispo)}</b><em>${dep ? 'dépassé' : 'restant'} sur ${eur0(c.budget)}</em></span></div>`; }).join('')}</div>`
+        <span class="ba-txt"><small>${esc(c.nom)}</small><b class="num ${dep ? 'neg' : ''}">${eur(c.dispo)}</b><em>${dep ? 'dépassé' : c.libere ? 'rendu au compte' : 'restant'} sur ${eur0(c.budget)}</em>${!M.termine && (c.libere || c.dispo > 0.005) ? `<button type="button" class="ba-lib" data-act="budgetLiberer" data-cat="${esc(c.nom)}" data-tip="${c.libere ? 'Remettre ce reste de côté jusqu’à la fin du mois' : 'Rendre ce reste au compte dès maintenant'}">${c.libere ? 'Remettre de côté' : 'Rendre au compte'}</button>` : ''}</span></div>`; }).join('')}</div>`
       : '<div class="vide">Aucun budget. <button type="button" class="lien" data-act="vue" data-v="parametres" data-s=".cats-param">Fixez un plafond par catégorie</button>.</div>'}
   </section>
   <section class="bloc" data-tuile="categories">
@@ -2150,6 +2150,14 @@ function animerSortie(fn) { // la ligne ou la carte cliquée se replie et glisse
 }
 const supprimerDe = (liste, i, nom) => (jouer('suppr'), animerSortie(() => modifier(`« ${nom} » supprimé`, () => liste.splice(i, 1), { compte: 5 })));
 const ACT = {
+  // Budgets : rendre le reste au compte avant la fin du mois (ou le remettre de côté) — pour le mois affiché
+  budgetLiberer: e => { const cle = `${S.an}-${String(S.mois).padStart(2, '0')}`, M = C.M, n = s => String(s || '').trim().toLowerCase();
+    const cats = e.cat === '*' ? M.cats.filter(c => c.budget > 0 && !c.libere && c.dispo > 0.005) : M.cats.filter(c => n(c.nom) === n(e.cat)); if (!cats.length) return;
+    const rendre = e.cat === '*' || !cats[0].libere, somme = cats.reduce((t, c) => t + Math.max(0, c.dispo), 0);
+    modifier(rendre ? `${e.cat === '*' ? 'Budgets restants' : '« ' + cats[0].nom + ' »'} : ${eur(somme)} rendus au compte` : `« ${cats[0].nom} » : reste remis de côté`, () => {
+      const L = S.data.budgetsLiberes = S.data.budgetsLiberes || {}; let l = (L[cle] || []).filter(x => !cats.some(c => n(c.nom) === n(x)));
+      if (rendre) l = l.concat(cats.map(c => c.nom)); if (l.length) L[cle] = l; else delete L[cle];
+      Object.keys(L).forEach(k => { if (k < `${S.an - 1}-01`) delete L[k]; }); }); },
   calJour: e => { const E = C.calE; if (!E) return; const d = Number(e.d); C.calJour = { cle: E.y + '-' + E.m, d };
     document.querySelectorAll('.cal-j, .cal-sj').forEach(b => { const on = Number(b.dataset.d) === d; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
     const z = $('#cal-det'); if (z) { z.innerHTML = detailJour(E, d); if (!calme()) { z.classList.remove('cal-maj'); void z.offsetWidth; z.classList.add('cal-maj'); } } },

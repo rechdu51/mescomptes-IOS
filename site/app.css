@@ -2085,3 +2085,8 @@ td.num.pos .etiq,.etiq.ok{white-space:nowrap}
 .saisie .s-plus>summary:hover{color:var(--texte)}
 .saisie .s-plus-champs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
 @media (max-width:700px){.saisie .s-plus-champs{grid-template-columns:minmax(0,1fr)}}
+
+/* Budgets : rendre le reste au compte avant la fin du mois */
+.ba-lib{all:unset;cursor:pointer;margin-top:4px;font-size:12px;font-weight:600;color:var(--accent);width:max-content}
+.ba-lib:hover{text-decoration:underline}
+.ba-lib:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
