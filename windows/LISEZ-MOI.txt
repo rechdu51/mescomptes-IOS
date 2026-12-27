@@ -1,0 +1,18 @@
+MesComptes pour Windows — code source
+=====================================
+
+Le logiciel Windows est un petit programme (Go, sans bibliothèque externe) qui :
+- affiche l'interface MesComptes dans une fenêtre Edge (ou Chrome) en mode application ;
+- lit et enregistre le fichier MesComptes-donnees.json (avec une copie par jour dans « Sauvegardes », 30 gardées) ;
+- peut garder une copie dans OneDrive, changer l'emplacement des données, importer un classeur Excel Suivi_Budget.
+
+L'interface (app.js, app.css, calc.js…) est la même que celle du site (dossier site/) : elle est copiée
+au moment de la fabrication par preparer-web.sh. Seul web/index.html est propre au logiciel Windows.
+
+Fabrication automatique : .github/workflows/windows.yml publie MesComptes.exe dans « Releases ».
+Fabrication à la main :
+  ./preparer-web.sh
+  GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o MesComptes.exe .
+
+seed.json : données d'un fichier neuf (liste de catégories seulement, aucune donnée personnelle).
+rsrc_windows_amd64.syso : icône et informations de version du .exe.

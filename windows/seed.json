@@ -1,0 +1,148 @@
+{
+ "version": 1,
+ "categories": [
+  {
+   "nom": "Logement",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Alimentation",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Transport",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Santé",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Loisirs",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Abonnements",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Assurances",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Énergie / Eau",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Impôts et taxes",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Vêtements",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Éducation / Enfants",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Cadeaux / Dons",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Divers",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Crédit Conso",
+   "credit": true,
+   "budget": null
+  },
+  {
+   "nom": "Banque",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Crédit Auto",
+   "credit": true,
+   "budget": null
+  },
+  {
+   "nom": "Carburant",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Frais Voiture",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Epargne",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Salaire",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Vente",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Remboursement",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Restaurant",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Jeux vidéo",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Téléphonie / Internet",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Coiffure / Beauté",
+   "credit": false,
+   "budget": null
+  },
+  {
+   "nom": "Achats en ligne",
+   "credit": false,
+   "budget": null
+  }
+ ],
+ "ops": [],
+ "recs": [],
+ "revs": [],
+ "credits": [],
+ "releves": [],
+ "comptes": [],
+ "objectifs": [],
+ "seq": 0
+}

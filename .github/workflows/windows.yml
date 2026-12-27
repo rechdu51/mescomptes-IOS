@@ -1,0 +1,40 @@
+name: Logiciel Windows (MesComptes.exe)
+
+# Fabrique MesComptes.exe à chaque modification du site ou du logiciel Windows,
+# et le publie dans « Releases » (version « windows », toujours la plus récente).
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "windows/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Copier l'interface depuis site/
+        run: ./windows/preparer-web.sh
+      - name: Vérifier et essayer
+        working-directory: windows
+        run: go vet ./... && go build -o /tmp/mc . && /tmp/mc -h 2>&1 | head -5
+      - name: Fabriquer MesComptes.exe
+        working-directory: windows
+        run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o ../MesComptes.exe .
+      - name: Publier dans Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows --yes --cleanup-tag || true
+          gh release create windows MesComptes.exe --title "MesComptes pour Windows" --latest \
+            --notes "Fabriqué automatiquement le $(date -u '+%d/%m/%Y à %H:%M') (UTC) depuis la version ${GITHUB_SHA::7}. Remplacez votre MesComptes.exe par celui-ci : vos données (MesComptes-donnees.json) ne bougent pas."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MesComptes-exe
+          path: MesComptes.exe

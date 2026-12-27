@@ -1,0 +1,4 @@
+# Fichiers copiés depuis site/ au moment de la fabrication (voir preparer-web.sh)
+web/*
+!web/index.html
+*.exe
