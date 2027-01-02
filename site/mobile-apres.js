@@ -1,7 +1,12 @@
 /* MesComptes — version téléphone : ajustements chargés après app.js (avant que l'appli ait ses données). */
 (function () {
   const M = window.MC_MOBILE;
-  document.documentElement.classList.add('mobile');
+  // iPad / tablette (grand écran) : mise en page du PC, sauf si « Comme sur le téléphone » a été choisi dans Paramètres
+  const grand = Math.min(screen.width, screen.height) >= 700;
+  let aff = null; try { aff = localStorage.getItem('mc-affichage'); } catch (e) {}
+  window.MC_GRAND_ECRAN = grand; window.MC_TABLETTE = grand && aff !== 'telephone';
+  document.documentElement.classList.toggle('tablette', window.MC_TABLETTE);
+  document.documentElement.classList.toggle('mobile', !window.MC_TABLETTE);
   // Paramètres > Mes données : l'état de la connexion OneDrive remplace la copie de l'exe
   blocStockages = function () { return blocOneDrive(); }; // téléphone : la connexion au stockage en ligne remplace les emplacements du PC
   blocOneDrive = function () {
@@ -193,6 +198,23 @@
     boite.appendChild(l);
   }
   document.addEventListener('visibilitychange', majPastilleIcone);
+
+  // ---------- Grand écran : choix de l'affichage (comme sur le PC / comme sur le téléphone) ----------
+  function blocAffichage() {
+    if (!window.MC_GRAND_ECRAN || document.getElementById('mc-aff')) return;
+    const sel = document.querySelector('#vue select[data-chg=theme]'); if (!sel) return;
+    let boite = document.querySelector('#vue .mc-appareil');
+    if (!boite) { boite = document.createElement('div'); boite.className = 'mc-appareil'; sel.closest('.titre').after(boite); }
+    const l = document.createElement('label'); l.className = 'mc-th-app';
+    l.innerHTML = `Affichage sur cette tablette <select id="mc-aff"><option value="">Comme sur le PC</option><option value="telephone"${window.MC_TABLETTE ? '' : ' selected'}>Comme sur le téléphone</option></select>`;
+    boite.appendChild(l);
+    l.querySelector('select').addEventListener('change', e => { ls.set('mc-affichage', e.target.value || null); location.reload(); });
+  }
+  window.MC_blocAffichage = blocAffichage;
+  if (window.MC_TABLETTE) { // tablette : pas de bouton « + », de gestes ni de tuiles repliées (réservés au téléphone)
+    new MutationObserver(() => { if (S.vue === 'parametres') blocAffichage(); }).observe(document.getElementById('vue'), { childList: true, subtree: true });
+    return;
+  }
 
   // ---------- 3. Bouton « + » et feuille de saisie rapide ----------
   const plus = document.createElement('button'); plus.id = 'mc-plus'; plus.type = 'button'; plus.setAttribute('aria-label', 'Ajouter une opération');
@@ -389,11 +411,12 @@
   let prevu = 0;
   replier();
   replier();
-  new MutationObserver(() => { cancelAnimationFrame(prevu); prevu = requestAnimationFrame(() => { replier(); if (S.vue === 'parametres') { blocThemeAppareil(); blocMargeHaut(); blocPastille(); } majPastilleIcone(); defilerMois(); plus.hidden = !['synthese', 'operations'].includes(S.vue); }); }).observe(vue, { childList: true, subtree: true });
+  new MutationObserver(() => { cancelAnimationFrame(prevu); prevu = requestAnimationFrame(() => { replier(); if (S.vue === 'parametres') { blocThemeAppareil(); blocMargeHaut(); blocPastille(); blocAffichage(); } majPastilleIcone(); defilerMois(); plus.hidden = !['synthese', 'operations'].includes(S.vue); }); }).observe(vue, { childList: true, subtree: true });
 })();
 
 // ---------- Menu « ⋯ » d'une opération : modifier, dupliquer, supprimer (supprimer à l'écart, bien visible) ----------
 (function () {
+  if (window.MC_TABLETTE) return; // tablette : les boutons du PC restent affichés
   const fermer = () => { const m = document.getElementById('mc-menu-op'); if (m) m.remove(); document.removeEventListener('pointerdown', dehors, true); };
   let tout = null; // touche sur le « ⋯ » déjà ouvert : le menu se ferme sans se rouvrir
   const dehors = e => { const m = document.getElementById('mc-menu-op'); if (m && !m.contains(e.target)) { const b = e.target.closest('[data-act=opMenu]'); tout = b && b.dataset.id === m.dataset.id ? { id: m.dataset.id, t: Date.now() } : null; fermer(); } };
